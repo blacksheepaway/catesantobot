@@ -259,15 +259,45 @@ def responder_santo(tg: Telegram, agora: datetime, santos_dir: Path = SANTOS_DIR
     gravar_estado(estado, estado_path)
 
 
-def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None) -> bool:
+def parse_ignorados(texto: str | None) -> tuple[set[int], set[str]]:
+    """'123, @fulano' -> ({123}, {'fulano'}). IDs numéricos são o jeito estável;
+    @usernames podem ser trocados pela pessoa."""
+    ids: set[int] = set()
+    nomes: set[str] = set()
+    for item in (texto or "").split(","):
+        item = item.strip()
+        if not item:
+            continue
+        if item.lstrip("-").isdigit():
+            ids.add(int(item))
+        elif item.lstrip("@"):
+            nomes.add(item.lstrip("@").lower())
+    return ids, nomes
+
+
+def remetente_ignorado(msg: dict, ignorados: tuple[set[int], set[str]]) -> bool:
+    de = msg.get("from") or {}
+    ids, nomes = ignorados
+    return de.get("id") in ids or (de.get("username") or "").lower() in nomes
+
+
+def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
+                  ignorados: tuple[set[int], set[str]] = (set(), set())) -> bool:
     """Processa um update do Telegram. True se respondeu a um comando válido
-    vindo do grupo configurado; mensagens de outros chats são ignoradas."""
+    vindo do grupo configurado; outros chats e usuários ignorados não recebem
+    resposta (e não avançam o rodízio)."""
     msg = update.get("message") or {}
     if not parse_comando(msg.get("text")):
         return False
     if str((msg.get("chat") or {}).get("id")) != str(tg.chat_id):
         log.info("Comando ignorado de outro chat: %s", (msg.get("chat") or {}).get("id"))
         return False
+    de = msg.get("from") or {}
+    quem = f"{de.get('first_name', '?')} (@{de.get('username', '-')}, id {de.get('id', '?')})"
+    if remetente_ignorado(msg, ignorados):
+        log.info("Comando de %s ignorado (lista IGNORAR_USUARIOS).", quem)
+        return False
+    log.info("Comando %s de %s", msg.get("text", "").split()[0], quem)
     responder_santo(tg, agora or datetime.now(TZ_BRASILIA))
     return True
 
@@ -277,6 +307,9 @@ def servir(tg: Telegram) -> int:
     tg.client.post(f"{tg.base}/deleteWebhook")  # getUpdates não funciona com webhook ativo
     r = tg.client.get(f"{tg.base}/getUpdates", params={"offset": -1, "timeout": 0}).json()
     offset = (r["result"][-1]["update_id"] + 1) if r.get("result") else None  # ignora o que ficou pendente
+    ignorados = parse_ignorados(os.getenv("IGNORAR_USUARIOS"))
+    if ignorados[0] or ignorados[1]:
+        log.info("Ignorando %d usuário(s) da lista IGNORAR_USUARIOS.", len(ignorados[0]) + len(ignorados[1]))
     log.info("Ouvindo /santo no chat %s. Ctrl+C para parar.", tg.chat_id)
     while True:
         try:
@@ -288,7 +321,7 @@ def servir(tg: Telegram) -> int:
             for upd in resp.json().get("result", []):
                 offset = upd["update_id"] + 1
                 try:
-                    tratar_update(tg, upd)
+                    tratar_update(tg, upd, ignorados=ignorados)
                 except Exception:
                     log.exception("Falha ao responder o comando")
         except KeyboardInterrupt:
