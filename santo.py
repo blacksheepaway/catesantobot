@@ -445,5 +445,5 @@ def montar_legenda(item: dict) -> str:
             linhas.append("")
     else:
         linhas.extend([item.get("resumo", ""), ""])
-    linhas.append("Ah, lembrete: O Sheep é um vagabundo")
+    linhas.append("Ah, lembrete: O Sheep é um lindo")
     return "\n".join(linhas)
