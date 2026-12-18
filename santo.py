@@ -249,40 +249,109 @@ def _mes_pt(mes: int) -> str:
     return ("janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split())[mes - 1]
 
 
+def _candidatos_busca_wiki(nome: str) -> list[str]:
+    limpo = html.unescape(nome).strip()
+    sem_cargo = re.split(r",|\s+-\s+", limpo, maxsplit=1)[0].strip()
+
+    cargo = ""
+    if "," in limpo:
+        cargo = limpo.split(",", 1)[1].strip()
+
+    sem_prefixo = re.sub(
+        r"^(?:S\.?|São|Santo|Santa|Santos|Santas|Beato|Beata|Bem-aventurado|Bem-aventurada)\s+",
+        "",
+        sem_cargo,
+        flags=re.IGNORECASE,
+    ).strip()
+
+    candidatos = [
+        sem_cargo,
+        sem_prefixo,
+        f"{cargo} {sem_prefixo}".strip() if cargo and sem_prefixo else "",
+        limpo,
+    ]
+
+    if re.search(r"nossa senhora do [óo]", limpo, flags=re.IGNORECASE):
+        candidatos.append("Expectação do Parto de Maria")
+
+    saida: list[str] = []
+    vistos: set[str] = set()
+    for c in candidatos:
+        c_norm = re.sub(r"\s+", " ", c).strip()
+        chave = c_norm.casefold()
+        if c_norm and chave not in vistos:
+            vistos.add(chave)
+            saida.append(c_norm)
+    return saida
+
+
 async def _completar_dados(client: httpx.AsyncClient, item: dict) -> dict:
     """Obtém resumo/imagem da Wikipédia sem substituir uma biografia católica válida."""
     nome = item["nome"]
     resumo_original = (item.get("resumo") or "").strip()
+    candidatos = _candidatos_busca_wiki(nome)
+    palavras_chave = [
+        p
+        for p in re.findall(r"[\wÀ-ÿ]+", " ".join(candidatos).casefold())
+        if len(p) > 3 and p not in {"bispo", "profeta", "mártir", "martir", "tours"}
+    ]
+
     try:
-        resposta = await client.get(WIKIPEDIA_API, params={
-            "action": "query", "format": "json", "list": "search",
-            "srsearch": nome, "srlimit": 5,
-        })
-        resposta.raise_for_status()
-        artigos = resposta.json().get("query", {}).get("search", [])
-        for artigo in artigos:
-            titulo = artigo.get("title", "")
-            # Não aceitar páginas evidentemente alheias ao nome pesquisado.
-            if not titulo or not any(p in titulo.casefold() for p in re.findall(r"[\wÀ-ÿ]+", nome.casefold()) if len(p) > 3):
-                continue
-            pagina = await client.get(WIKIPEDIA_API, params={
-                "action": "query", "format": "json", "prop": "extracts|pageimages",
-                "exintro": 1, "explaintext": 1, "piprop": "original|thumbnail",
-                "pithumbsize": 900, "redirects": 1, "titles": titulo,
-            })
-            pagina.raise_for_status()
-            paginas = pagina.json().get("query", {}).get("pages", {})
-            for dados in paginas.values():
-                resumo_wiki = (dados.get("extract") or "").strip()
-                imagem = (dados.get("original") or {}).get("source") or (dados.get("thumbnail") or {}).get("source")
-                if imagem and not item.get("imagem_url"):
-                    item["imagem_url"] = imagem
-                if resumo_wiki and len(resumo_wiki) > 50 and not resumo_original:
-                    item["resumo"] = resumo_wiki[:650].rsplit(" ", 1)[0] + ("..." if len(resumo_wiki) > 650 else "")
-                if item.get("imagem_url"):
-                    return item
+        for termo in candidatos:
+            resposta = await client.get(
+                WIKIPEDIA_API,
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "list": "search",
+                    "srsearch": termo,
+                    "srlimit": 5,
+                },
+            )
+            resposta.raise_for_status()
+            artigos = resposta.json().get("query", {}).get("search", [])
+
+            for artigo in artigos:
+                titulo = artigo.get("title", "")
+                if not titulo:
+                    continue
+                titulo_cf = titulo.casefold()
+                if palavras_chave and not any(p in titulo_cf for p in palavras_chave):
+                    continue
+
+                pagina = await client.get(
+                    WIKIPEDIA_API,
+                    params={
+                        "action": "query",
+                        "format": "json",
+                        "prop": "extracts|pageimages",
+                        "exintro": 1,
+                        "explaintext": 1,
+                        "piprop": "original|thumbnail",
+                        "pithumbsize": 900,
+                        "redirects": 1,
+                        "titles": titulo,
+                    },
+                )
+                pagina.raise_for_status()
+                paginas = pagina.json().get("query", {}).get("pages", {})
+                for dados in paginas.values():
+                    resumo_wiki = (dados.get("extract") or "").strip()
+                    imagem = (dados.get("original") or {}).get("source") or (
+                        dados.get("thumbnail") or {}
+                    ).get("source")
+                    if imagem and not item.get("imagem_url"):
+                        item["imagem_url"] = imagem
+                    if resumo_wiki and len(resumo_wiki) > 50 and not resumo_original:
+                        item["resumo"] = (
+                            resumo_wiki[:650].rsplit(" ", 1)[0]
+                            + ("..." if len(resumo_wiki) > 650 else "")
+                        )
+                    if item.get("imagem_url"):
+                        return item
     except (httpx.HTTPError, ValueError, KeyError) as exc:
         logging.warning("Não foi possível completar dados de %s: %s", nome, exc)
+
     if not item.get("resumo"):
         item["resumo"] = "Não foi possível obter uma biografia adicional em fonte confiável."
     return item
