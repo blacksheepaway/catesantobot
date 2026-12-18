@@ -173,14 +173,14 @@ def test_formatter_esconde_token():
 # ---------------------------------------------------------- usuários ignorados
 
 def test_parse_ignorados():
-    assert bot.parse_ignorados("5075208275, @Fulano ,,@") == ({5075208275}, {"fulano"})
+    assert bot.parse_ignorados("123456789, @Fulano ,,@") == ({123456789}, {"fulano"})
     assert bot.parse_ignorados(None) == (set(), set())
     assert bot.parse_ignorados("") == (set(), set())
 
 
 def test_remetente_ignorado_por_id_ou_username():
-    ign = bot.parse_ignorados("5075208275,@fulano")
-    assert bot.remetente_ignorado({"from": {"id": 5075208275}}, ign)
+    ign = bot.parse_ignorados("123456789,@fulano")
+    assert bot.remetente_ignorado({"from": {"id": 123456789}}, ign)
     assert bot.remetente_ignorado({"from": {"id": 1, "username": "Fulano"}}, ign)
     assert not bot.remetente_ignorado({"from": {"id": 2, "username": "outro"}}, ign)
     assert not bot.remetente_ignorado({"from": {"id": 3}}, ign)  # sem username não casa com nada
@@ -191,9 +191,9 @@ def test_tratar_update_ignora_usuario_listado(monkeypatch):
     tg = _TgFalso()
     chamadas = []
     monkeypatch.setattr(bot, "responder_santo", lambda tg_, agora: chamadas.append(1))
-    ign = bot.parse_ignorados("5075208275")
+    ign = bot.parse_ignorados("123456789")
     msg = lambda uid: {"message": {"chat": {"id": -100}, "text": "/santo",
                                    "from": {"id": uid, "first_name": "X"}}}
-    assert bot.tratar_update(tg, msg(5075208275), ignorados=ign) is False
+    assert bot.tratar_update(tg, msg(123456789), ignorados=ign) is False
     assert bot.tratar_update(tg, msg(42), ignorados=ign) is True
     assert len(chamadas) == 1  # o ignorado não chamou responder_santo (não avança o rodízio)
