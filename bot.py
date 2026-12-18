@@ -89,7 +89,8 @@ def dividir_texto(texto: str, limite: int = TEXT_LIMIT) -> list[str]:
 
 class Telegram:
     def __init__(self, token: str, chat_id: str):
-        self.base = f"https://api.telegram.org/bot{token}"
+        api = os.getenv("TELEGRAM_API", "https://api.telegram.org").rstrip("/")  # sobrescrito só em testes
+        self.base = f"{api}/bot{token}"
         self.chat_id = chat_id
         self.client = httpx.Client(timeout=60.0)
 
@@ -196,14 +197,115 @@ def fluxo_automatico(tg: Telegram | None, agora: datetime, dry: bool) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- comando /santo
+
+COMANDOS = {"/santo", "/hoje"}
+ESTADO_PATH = BASE_DIR / "estado.json"
+
+
+def parse_comando(texto: str | None) -> str | None:
+    """'/santo', '/santo@MeuBot args' -> '/santo'. Outra coisa -> None."""
+    if not texto or not texto.startswith("/"):
+        return None
+    cmd = texto.split()[0].split("@")[0].lower()
+    return cmd if cmd in COMANDOS else None
+
+
+def proximo_indice(estado: dict, dia: str, total: int) -> int:
+    """Devolve o índice do santo a enviar agora e avança o rodízio em `estado`.
+    O estado guarda só o dia atual (os anteriores são descartados)."""
+    idx = estado.get(dia, 0) % total
+    estado.clear()
+    estado[dia] = (idx + 1) % total
+    return idx
+
+
+def ler_estado(caminho: Path = ESTADO_PATH) -> dict:
+    try:
+        return json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def gravar_estado(estado: dict, caminho: Path = ESTADO_PATH) -> None:
+    caminho.write_text(json.dumps(estado), encoding="utf-8")
+
+
+def responder_santo(tg: Telegram, agora: datetime, santos_dir: Path = SANTOS_DIR,
+                    estado_path: Path = ESTADO_PATH) -> None:
+    """Envia ao chat o PRÓXIMO santo do dia (rodízio). Sem arquivo do dia,
+    cai na busca automática."""
+    caminho = arquivo_do_dia(agora.strftime("%m-%d"), santos_dir)
+    if caminho is None:
+        item = asyncio.run(buscar_santo_automatico(agora))
+        url = (item.get("imagem_url") or "").strip() or None
+        enviar_santo(tg, None, url, montar_legenda(item))
+        return
+    santos = carregar_dia(caminho)
+    estado = ler_estado(estado_path)
+    idx = proximo_indice(estado, agora.strftime("%Y-%m-%d"), len(santos))
+    santo = santos[idx]
+    enviar_santo(tg, caminho.parent / santo["imagem"], None, montar_caption(santo))
+    gravar_estado(estado, estado_path)
+
+
+def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None) -> bool:
+    """Processa um update do Telegram. True se respondeu a um comando válido
+    vindo do grupo configurado; mensagens de outros chats são ignoradas."""
+    msg = update.get("message") or {}
+    if not parse_comando(msg.get("text")):
+        return False
+    if str((msg.get("chat") or {}).get("id")) != str(tg.chat_id):
+        log.info("Comando ignorado de outro chat: %s", (msg.get("chat") or {}).get("id"))
+        return False
+    responder_santo(tg, agora or datetime.now(TZ_BRASILIA))
+    return True
+
+
+def servir(tg: Telegram) -> int:
+    """Long polling: fica ligado e responde /santo no grupo. Ctrl+C para sair."""
+    tg.client.post(f"{tg.base}/deleteWebhook")  # getUpdates não funciona com webhook ativo
+    r = tg.client.get(f"{tg.base}/getUpdates", params={"offset": -1, "timeout": 0}).json()
+    offset = (r["result"][-1]["update_id"] + 1) if r.get("result") else None  # ignora o que ficou pendente
+    log.info("Ouvindo /santo no chat %s. Ctrl+C para parar.", tg.chat_id)
+    while True:
+        try:
+            params = {"timeout": 30, "allowed_updates": json.dumps(["message"])}
+            if offset is not None:
+                params["offset"] = offset
+            resp = tg.client.get(f"{tg.base}/getUpdates", params=params, timeout=45.0)
+            resp.raise_for_status()
+            for upd in resp.json().get("result", []):
+                offset = upd["update_id"] + 1
+                try:
+                    tratar_update(tg, upd)
+                except Exception:
+                    log.exception("Falha ao responder o comando")
+        except KeyboardInterrupt:
+            return 0
+        except Exception as exc:
+            log.warning("Erro no polling (%s); tentando de novo em 5s.", exc)
+            time.sleep(5)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Envia o santo do dia ao Telegram.")
     ap.add_argument("--date", metavar="MM-DD", help="usar outro dia (teste)")
     ap.add_argument("--dry-run", action="store_true", help="não envia nada; só mostra")
+    ap.add_argument("--serve", action="store_true",
+                    help="fica ligado e responde /santo no grupo (rodízio dos santos do dia)")
     args = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
     load_dotenv()
+
+    if args.serve:
+        token = os.getenv("BOT_TOKEN", "").strip()
+        chat_id = os.getenv("GRUPO_CHAT_ID", "").strip()
+        if not token or not chat_id:
+            print("Configure BOT_TOKEN e GRUPO_CHAT_ID (variáveis de ambiente ou .env).", file=sys.stderr)
+            return 2
+        return servir(Telegram(token, chat_id))
 
     agora = datetime.now(TZ_BRASILIA)
     if args.date:

@@ -44,6 +44,14 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
    - `python bot.py`: envia de verdade o santo de hoje;
    - `python bot.py --date 12-18`: envia de verdade o santo de outro dia.
 
+## Comando `/santo` no grupo
+
+`python bot.py --serve` deixa o bot ligado e escutando o grupo (`GRUPO_CHAT_ID`). Quando alguém manda `/santo` (ou `/hoje`), ele responde com **um** santo do dia, e a cada novo `/santo` vem o próximo da lista, em rodízio. Os santos já estão prontos nos arquivos `santos/MM-DD.json`, então a resposta é imediata. Mensagens de outros chats são ignoradas.
+
+- O rodízio é guardado em `estado.json` (ignorado pelo git) e recomeça a cada dia.
+- Precisa de uma máquina ligada o tempo todo (o GitHub Actions não serve para isso). O envio das 07:00 continua independente, pelo Actions.
+- Se o bot não responde no grupo, confira no @BotFather se o bot pode entrar em grupos. Comandos funcionam mesmo com o modo de privacidade ligado.
+
 ## Envio automático pelo GitHub
 
 1. Envie o projeto para um repositório GitHub. Não envie o arquivo `.env`.

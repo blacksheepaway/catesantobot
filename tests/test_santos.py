@@ -101,3 +101,61 @@ if __name__ == "__main__":
         test_arquivo_do_dia_e_carregar(Path(d))
     test_sem_mensagem_antiga()
     print("ok")
+
+
+# ---------------------------------------------------------- comando /santo
+
+def test_parse_comando():
+    assert bot.parse_comando("/santo") == "/santo"
+    assert bot.parse_comando("/santo@CatesantoBot") == "/santo"
+    assert bot.parse_comando("/HOJE algo") == "/hoje"
+    assert bot.parse_comando("/start") is None
+    assert bot.parse_comando("santo") is None
+    assert bot.parse_comando(None) is None
+
+
+def test_proximo_indice_rodizio_e_reset_no_dia_seguinte():
+    est = {}
+    assert [bot.proximo_indice(est, "2026-12-18", 3) for _ in range(5)] == [0, 1, 2, 0, 1]
+    assert bot.proximo_indice(est, "2026-12-19", 3) == 0  # dia novo recomeça
+    assert list(est) == ["2026-12-19"]  # só guarda o dia atual
+
+
+class _TgFalso:
+    chat_id = "-100"
+
+    def __init__(self):
+        self.enviados = []
+
+
+def test_responder_santo_rodizio_com_arquivo(tmp_path, monkeypatch):
+    (tmp_path / "img").mkdir()
+    for n in ("a", "b"):
+        (tmp_path / "img" / f"{n}.jpg").write_bytes(b"x")
+    (tmp_path / "12-18.json").write_text(json.dumps({"santos": [
+        {"nome": "A", "imagem": "img/a.jpg", "texto": "texto A", "padroeiro": "x"},
+        {"nome": "B", "imagem": "img/b.jpg", "texto": "texto B"},
+    ]}), encoding="utf-8")
+    tg = _TgFalso()
+    monkeypatch.setattr(bot, "enviar_santo",
+                        lambda tg_, img, url, texto: tg.enviados.append((img.name, texto)))
+    agora = datetime(2026, 12, 18, 10, 0)
+    est = tmp_path / "estado.json"
+    for _ in range(3):
+        bot.responder_santo(tg, agora, tmp_path, est)
+    assert [e[0] for e in tg.enviados] == ["a.jpg", "b.jpg", "a.jpg"]
+    assert tg.enviados[0][1] == "texto A\n\n🙏 Padroeiro de: x"
+    assert tg.enviados[1][1] == "texto B"
+
+
+def test_tratar_update_so_responde_no_grupo(monkeypatch):
+    tg = _TgFalso()
+    chamadas = []
+    monkeypatch.setattr(bot, "responder_santo", lambda tg_, agora: chamadas.append(1))
+    msg = lambda chat, txt: {"message": {"chat": {"id": chat}, "text": txt}}
+    assert bot.tratar_update(tg, msg(-100, "/santo")) is True
+    assert bot.tratar_update(tg, msg(-100, "/hoje@Bot")) is True
+    assert bot.tratar_update(tg, msg(-999, "/santo")) is False  # outro chat
+    assert bot.tratar_update(tg, msg(-100, "oi")) is False
+    assert bot.tratar_update(tg, {"edited_message": {}}) is False
+    assert len(chamadas) == 2
