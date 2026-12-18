@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+cache/
+cache_santos.json
+*.pyc
