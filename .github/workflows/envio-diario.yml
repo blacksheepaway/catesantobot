@@ -27,4 +27,4 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           GRUPO_CHAT_ID: ${{ secrets.GRUPO_CHAT_ID }}
           TZ: America/Sao_Paulo
-        run: python enviar_diario.py
+        run: python bot.py
