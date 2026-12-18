@@ -1,36 +1,58 @@
 # CatesantoBot
 
-O projeto tem dois modos de uso:
+Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) santo(s) do dia ao grupo.
 
-- `python bot.py`: liga o bot localmente para testar `/start` e `/hoje`.
-- GitHub Actions: executa `enviar_diario.py` uma vez por dia, às 07:00 no horário de Brasília.
+## Como funciona
+
+- Os santos curados ficam em `santos/MM-DD.json` (por exemplo `santos/12-18.json`), e as imagens em `santos/img/`.
+- `python bot.py` é o único ponto de entrada. Ele olha a data de hoje (fuso `America/Sao_Paulo`):
+  - se existir `santos/MM-DD.json`, envia "Bom dia!!! Hoje, DD/MM/AAAA, celebramos:" e, em seguida, uma foto por santo (a imagem local é enviada ao Telegram) com o texto na legenda e, quando houver, a linha "🙏 Padroeiro de: ...";
+  - se não existir arquivo para o dia, usa a busca automática de `santo.py` (calendário litúrgico + fontes católicas) e envia uma única mensagem.
+- Se a legenda passar de 1024 caracteres (limite do Telegram), a foto vai só com a primeira linha e o texto completo segue em mensagem separada.
+- Se o envio de uma foto falhar, o texto daquele santo é enviado como mensagem comum e o bot continua. Se a abertura falhar, ou nenhum santo for enviado, o programa termina com erro e a Action fica vermelha.
+
+## Formato do arquivo do dia
+
+```json
+{
+  "santos": [
+    {
+      "nome": "São Fulano",
+      "imagem": "img/12-18-fulano.jpg",
+      "texto": "Três a cinco linhas sobre o santo, já em português.",
+      "padroeiro": "dos exemplos (opcional)"
+    }
+  ]
+}
+```
+
+`imagem` é o caminho relativo à pasta `santos/`. `padroeiro` é opcional.
+
+## Adicionar um novo dia
+
+1. Crie `santos/MM-DD.json` seguindo o formato acima.
+2. Coloque as imagens (.jpg) em `santos/img/` e aponte para elas no campo `imagem`.
+3. Valide: `python -m pytest -q` e `python bot.py --dry-run --date MM-DD`.
 
 ## Testar no computador
 
-1. Instale Python 3.12 ou superior.
-2. Abra um terminal na pasta do projeto.
-3. Instale as dependências: `pip install -r requirements.txt`.
-4. Crie um arquivo `.env` usando `.env.example` como modelo e preencha `BOT_TOKEN` e `GRUPO_CHAT_ID`.
-5. Execute `python bot.py`.
-6. No Telegram, envie `/hoje` ao bot.
+1. Instale Python 3.12 ou superior e as dependências: `pip install -r requirements.txt` (para os testes, `pip install -r requirements-dev.txt`).
+2. Crie um `.env` a partir de `.env.example` com `BOT_TOKEN` e `GRUPO_CHAT_ID` (não é necessário para `--dry-run`).
+3. Comandos:
+   - `python bot.py --dry-run`: mostra tudo o que seria enviado (confere se cada imagem existe e o tamanho da legenda), sem enviar nada;
+   - `python bot.py --dry-run --date 12-18`: o mesmo para outro dia;
+   - `python bot.py`: envia de verdade o santo de hoje;
+   - `python bot.py --date 12-18`: envia de verdade o santo de outro dia.
 
-O computador precisa ficar ligado enquanto você testa o comando. Para parar o bot, use `Ctrl+C` no terminal.
+## Envio automático pelo GitHub
 
-## Configurar o envio automático pelo GitHub
+1. Envie o projeto para um repositório GitHub. Não envie o arquivo `.env`.
+2. Em **Settings → Secrets and variables → Actions**, crie os Repository secrets `BOT_TOKEN` e `GRUPO_CHAT_ID` (ID numérico do grupo).
+3. Na aba **Actions**, habilite os workflows e use **Run workflow** em **Enviar santo do dia** para um teste manual.
 
-1. Envie os arquivos do projeto para um repositório GitHub. Não envie o arquivo `.env`.
-2. No repositório, abra **Settings → Secrets and variables → Actions**.
-3. Crie dois Repository secrets com estes nomes exatos:
-   - `BOT_TOKEN`: token do bot do Telegram.
-   - `GRUPO_CHAT_ID`: ID numérico do grupo que receberá a mensagem.
-4. Na aba **Actions**, habilite os workflows, se o GitHub solicitar.
-5. Abra o workflow **Enviar santo do dia** e use **Run workflow** para fazer um teste manual.
-
-O agendamento está configurado para 10:00 UTC, que corresponde a 07:00 em Brasília. O GitHub pode iniciar tarefas agendadas alguns minutos depois do horário previsto.
+O agendamento é às 10:00 UTC (07:00 em Brasília); o GitHub pode atrasar alguns minutos.
 
 ## Observações
 
-- O envio automático usa a API do Telegram e envia a imagem diretamente pela URL fornecida pela Wikipédia. Não precisa de pasta local de imagens.
-- O comando `/hoje` funciona quando `bot.py` está em execução no seu computador.
-- A busca atual continua usando a página da data na Wikipédia e tenta identificar um santo no texto. Isso não equivale a um calendário litúrgico oficial e pode selecionar uma celebração diferente da adotada pela sua comunidade.
-- Não publique o token do bot. Mantenha `.env` fora do GitHub e use os Secrets do repositório.
+- A busca automática não equivale a um calendário litúrgico oficial e pode listar devoções diferentes das adotadas pela sua comunidade; por isso vale curar os dias em `santos/`.
+- Não publique o token do bot. Mantenha o `.env` fora do GitHub e use os Secrets do repositório.

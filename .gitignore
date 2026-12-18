@@ -4,3 +4,4 @@ __pycache__/
 cache/
 cache_santos.json
 *.pyc
+.pytest_cache/
