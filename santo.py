@@ -1,298 +1,380 @@
+"""CatesantoBot: calendário litúrgico brasileiro + pesquisa diária de santos.
+
+O calendário oficial/particular do Brasil é consultado primeiro via iCal do
+Gcatholic. Se o dia não trouxer santo/memória, o bot consulta fontes católicas
+online (Vatican News e resultados de busca) para identificar comemorações
+tradicionais. A distinção entre celebração litúrgica e devoção tradicional é
+mantida na mensagem.
+"""
+
 import asyncio
+import html
 import logging
 import re
-from datetime import date, datetime
-from urllib.parse import quote
+import xml.etree.ElementTree as ET
+from datetime import datetime, date
+from html.parser import HTMLParser
+from urllib.parse import quote_plus, urlparse
 from zoneinfo import ZoneInfo
 
 import httpx
 
 TZ_BRASILIA = ZoneInfo("America/Sao_Paulo")
-
 HEADERS = {
-    "User-Agent": "CatesantoBot/2.0 (Telegram bot)",
-    "Accept": "text/calendar, application/json",
-    "Accept-Language": "pt-BR,pt;q=0.9",
+    "User-Agent": "CatesantoBot/1.0 (https://github.com/ramosdm1/catesantobot; tonyramosm@gmail.com)",
+    "Api-User-Agent": "CatesantoBot/1.0 (https://github.com/ramosdm1/catesantobot; tonyramosm@gmail.com)",
+    "Accept": "application/json,text/html,application/xml,text/calendar,*/*",
+    "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.7",
 }
 
-# Calendário do Brasil em formato iCalendar.
-# O feed é atualizado externamente; não existe lista fixa de santos neste arquivo.
-CALENDARIO_URL = "https://gcatholic.org/calendar/ics/{ano}-pt-BR.ics?v=3"
-
-# Fontes de pesquisa biográfica e imagens.
+GCATHOLIC_ICAL = "https://gcatholic.org/calendar/ics/{year}-pt-BR.ics?v=3"
+VATICAN_DAY = "https://www.vaticannews.va/pt/santo-do-dia/{month:02d}/{day:02d}.html"
 WIKIPEDIA_API = "https://pt.wikipedia.org/w/api.php"
-WIKIDATA_API = "https://www.wikidata.org/w/api.php"
 
-MAX_SANTOS = 3
-
-
-def _desdobrar_ics(texto: str) -> list[str]:
-    """Desdobra linhas iCalendar que continuam na linha seguinte."""
-    linhas = texto.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    resultado = []
-    for linha in linhas:
-        if linha.startswith((" ", "\t")) and resultado:
-            resultado[-1] += linha[1:]
-        else:
-            resultado.append(linha)
-    return resultado
+# Termos que representam o temporal do dia, não uma celebração de santo.
+_TEMPORE = (
+    "advento", "quaresma", "tempo comum", "tempo do natal", "oitava",
+    "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
+    "sexta-feira", "sábado", "domingo", "féria", "feria",
+)
 
 
-def _desescapar_ics(valor: str) -> str:
-    return (
-        valor.replace("\\n", "\n")
-        .replace("\\,", ",")
-        .replace("\\;", ";")
-        .replace("\\\\", "\\")
-    )
+def _unescape_ical(value: str) -> str:
+    return (value.replace("\\n", " ").replace("\\N", " ")
+            .replace("\\,", ",").replace("\\;", ";").replace("\\", "").strip())
 
 
-def _extrair_eventos_ics(texto: str, data_ref: date) -> list[dict]:
-    """Lê os eventos do dia no feed iCalendar."""
-    eventos = []
-    atual = None
-
-    for linha in _desdobrar_ics(texto):
-        if linha == "BEGIN:VEVENT":
-            atual = {}
-            continue
-        if linha == "END:VEVENT":
-            if atual:
-                eventos.append(atual)
-            atual = None
-            continue
-        if atual is None or ":" not in linha:
-            continue
-
-        chave, valor = linha.split(":", 1)
-        chave_base = chave.split(";", 1)[0].upper()
-        if chave_base in {"DTSTART", "SUMMARY", "DESCRIPTION", "CATEGORIES"}:
-            atual[chave_base] = _desescapar_ics(valor)
-
-    do_dia = []
-    for evento in eventos:
-        inicio = evento.get("DTSTART", "")
-        # Aceita DTSTART;VALUE=DATE:YYYYMMDD e DTSTART:YYYYMMDD...
-        data_match = re.search(r"(\d{8})", inicio)
-        if not data_match:
-            continue
-        try:
-            data_evento = datetime.strptime(data_match.group(1), "%Y%m%d").date()
-        except ValueError:
-            continue
-        if data_evento != data_ref:
-            continue
-
-        nome = (evento.get("SUMMARY") or "").strip()
-        if not nome:
-            continue
-
-        descricao = (evento.get("DESCRIPTION") or "") + " " + (evento.get("CATEGORIES") or "")
-        # Ignora o nome do dia/tempo litúrgico; mantém celebrações de santos e festas.
-        nome_normalizado = nome.casefold()
-        termos_de_dia = (
-            "semana do", "domingo do", "segunda-feira", "terça-feira",
-            "quarta-feira", "quinta-feira", "sexta-feira", "sábado do",
-            "féria", "feria", "oitava do", "tempo comum",
-        )
-        if any(t in nome_normalizado for t in termos_de_dia):
-            continue
-
-        # Classificação litúrgica indicada no calendário: S, F, M, m.
-        texto_busca = f"{nome} {descricao}".casefold()
-        if re.search(r"(^|[\s|])s([.\s|]|$)|solenidade", texto_busca):
-            prioridade = 0
-        elif re.search(r"(^|[\s|])f([.\s|]|$)|festa", texto_busca):
-            prioridade = 1
-        elif re.search(r"(^|[\s|])m([.\s|]|$)|memória obrigatória|memoria obrigatoria", texto_busca):
-            prioridade = 2
-        elif re.search(r"memória facultativa|memoria facultativa", texto_busca):
-            prioridade = 4
-        else:
-            prioridade = 3
-
-        do_dia.append({
-            "nome": nome,
-            "prioridade": prioridade,
-            "descricao_calendario": descricao.strip(),
-        })
-
-    # Remove duplicatas preservando a celebração de maior precedência.
-    unicos = {}
-    for evento in do_dia:
-        chave = re.sub(r"\W+", "", evento["nome"].casefold())
-        if chave not in unicos or evento["prioridade"] < unicos[chave]["prioridade"]:
-            unicos[chave] = evento
-
-    return sorted(unicos.values(), key=lambda e: (e["prioridade"], e["nome"]))
-
-
-async def buscar_calendario(client: httpx.AsyncClient, data_ref: date) -> list[dict]:
-    url = CALENDARIO_URL.format(ano=data_ref.year)
-    resposta = await client.get(url)
-    resposta.raise_for_status()
-    return _extrair_eventos_ics(resposta.text, data_ref)
-
-
-async def buscar_artigo_wikipedia(client: httpx.AsyncClient, nome: str) -> dict | None:
-    """Pesquisa artigos em português e devolve resumo e imagem."""
-    resposta = await client.get(
-        WIKIPEDIA_API,
-        params={
-            "action": "query",
-            "format": "json",
-            "formatversion": "2",
-            "generator": "search",
-            "gsrsearch": nome,
-            "gsrlimit": "5",
-            "gsrnamespace": "0",
-            "prop": "extracts|pageimages",
-            "exintro": "1",
-            "explaintext": "1",
-            "piprop": "original|thumbnail",
-            "pithumbsize": "800",
-        },
-    )
-    resposta.raise_for_status()
-    paginas = resposta.json().get("query", {}).get("pages", [])
-
-    # A busca já vem ordenada por relevância. Evita aceitar páginas sem resumo.
-    for pagina in paginas:
-        resumo = (pagina.get("extract") or "").strip()
-        if resumo and pagina.get("title"):
-            return {
-                "title": pagina["title"],
-                "extract": resumo,
-                "imagem_url": (
-                    (pagina.get("original") or {}).get("source")
-                    or (pagina.get("thumbnail") or {}).get("source")
-                ),
-            }
+def _parse_ical_date(value: str):
+    value = value.split(";", 1)[0]
+    if ":" in value:
+        value = value.split(":", 1)[1]
+    value = value.strip()
+    try:
+        if len(value) >= 8:
+            return datetime.strptime(value[:8], "%Y%m%d").date()
+    except ValueError:
+        pass
     return None
 
 
-async def pesquisar_dados_santo(client: httpx.AsyncClient, evento: dict) -> dict:
-    nome = evento["nome"]
-    resultado = {
-        "nome": nome,
-        "resumo": "Não foi possível localizar uma biografia confiável em português.",
-        "imagem_url": None,
-        "classificacao": evento["prioridade"],
-    }
+def _priority(summary: str, raw: str = "") -> int:
+    text = (summary + " " + raw).lower()
+    # Gcatholic utiliza S (solenidade), F (festa), M (memória), m (facultativa).
+    if re.search(r"(?:^|[;:])\s*S\s*(?:[;:]|$)", raw):
+        return 0
+    if re.search(r"(?:^|[;:])\s*F\s*(?:[;:]|$)", raw):
+        return 1
+    if re.search(r"(?:^|[;:])\s*M\s*(?:[;:]|$)", raw):
+        return 2
+    if re.search(r"(?:^|[;:])\s*m\s*(?:[;:]|$)", raw):
+        return 3
+    if "solenidade" in text:
+        return 0
+    if "festa" in text:
+        return 1
+    if "memória obrigatória" in text or "memoria obrigatoria" in text:
+        return 2
+    if "memória facultativa" in text or "memoria facultativa" in text:
+        return 3
+    return 4
 
+
+def _is_saint_event(summary: str) -> bool:
+    s = summary.lower().strip()
+    if not s or any(term in s for term in _TEMPORE):
+        return False
+    # Evita tratar o nome do tempo litúrgico como santo, mas aceita festas marianas.
+    return any(word in s for word in (
+        "são ", "santo ", "santa ", "santos ", "santas ", "nossa senhora",
+        "bem-aventurad", "beato", "beata", "mártir", "martir", "apóstolo",
+        "apostolo", "virgem", "doutor da igreja", "anjo", "anjos",
+    ))
+
+
+async def _calendario_brasil(client: httpx.AsyncClient, dia: date) -> list[dict]:
+    url = GCATHOLIC_ICAL.format(year=dia.year)
+    resposta = await client.get(url)
+    resposta.raise_for_status()
+    linhas = resposta.text.replace("\r\n ", "").replace("\n ", "").splitlines()
+    eventos = []
+    evento = None
+    for linha in linhas:
+        if linha == "BEGIN:VEVENT":
+            evento = {"raw": []}
+        elif linha == "END:VEVENT" and evento is not None:
+            if evento.get("date") == dia and evento.get("summary"):
+                nome = _unescape_ical(evento["summary"])
+                if _is_saint_event(nome):
+                    eventos.append({
+                        "nome": nome,
+                        "tipo": "oficial",
+                        "prioridade": _priority(nome, " ".join(evento["raw"])),
+                        "fonte": "Calendário litúrgico do Brasil (Gcatholic)",
+                        "url": "https://gcatholic.org/calendar/",
+                    })
+            evento = None
+        elif evento is not None:
+            evento["raw"].append(linha)
+            if linha.startswith("DTSTART"):
+                evento["date"] = _parse_ical_date(linha.split(":", 1)[-1])
+            elif linha.startswith("SUMMARY"):
+                evento["summary"] = linha.split(":", 1)[-1]
+    # Remove duplicatas preservando a prioridade mais alta.
+    unicos = {}
+    for item in eventos:
+        chave = re.sub(r"\W+", " ", item["nome"].lower()).strip()
+        if chave not in unicos or item["prioridade"] < unicos[chave]["prioridade"]:
+            unicos[chave] = item
+    return sorted(unicos.values(), key=lambda x: (x["prioridade"], x["nome"]))
+
+
+class _VaticanParser(HTMLParser):
+    """Extrai títulos e parágrafos da página diária do Vatican News."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.items = []
+        self.heading = None
+        self.capture = None
+        self.buffer = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("h2", "h3"):
+            self.capture = "heading"
+            self.buffer = []
+        elif tag == "p":
+            self.capture = "paragraph"
+            self.buffer = []
+
+    def handle_data(self, data):
+        if self.capture:
+            self.buffer.append(data)
+
+    def handle_endtag(self, tag):
+        if self.capture == "heading" and tag in ("h2", "h3"):
+            value = " ".join(" ".join(self.buffer).split())
+            if value:
+                self.heading = value
+            self.capture = None
+        elif self.capture == "paragraph" and tag == "p":
+            value = " ".join(" ".join(self.buffer).split())
+            if self.heading and len(value) > 45:
+                self.items.append((self.heading, value))
+                self.heading = None
+            self.capture = None
+
+
+async def _vatican_fallback(client: httpx.AsyncClient, dia: date) -> list[dict]:
+    url = VATICAN_DAY.format(month=dia.month, day=dia.day)
+    resposta = await client.get(url)
+    resposta.raise_for_status()
+    parser = _VaticanParser()
+    parser.feed(resposta.text)
+    resultados = []
+    for nome, resumo in parser.items:
+        # O Vatican News também contém títulos de navegação como "Busca".
+        # Só aceitamos títulos que identifiquem claramente uma figura religiosa.
+        nome_limpo = nome.strip()
+        if not re.match(
+            r"^(?:S\.?\s|São\s|Santo\s|Santa\s|Nossa Senhora\s)",
+            nome_limpo,
+            flags=re.I,
+        ):
+            continue
+        if len(nome_limpo) < 5 or len(nome_limpo) > 100:
+            continue
+        resultados.append({
+            "nome": nome,
+            "resumo": resumo,
+            "tipo": "tradicional",
+            "prioridade": 10,
+            "fonte": "Vatican News",
+            "url": url,
+        })
+    return resultados
+
+
+async def _buscar_na_web(client: httpx.AsyncClient, dia: date) -> list[dict]:
+    """Pesquisa somente em fontes católicas conhecidas; descarta notícias genéricas."""
+    dominios_confiaveis = (
+        "vaticannews.va", "cancaonova.com", "acidigital.com", "cnbb.org.br",
+    )
+    consultas = [
+        f'("{dia.day} de {_mes_pt(dia.month)}" OR "{dia.day} de dezembro") santos site:vaticannews.va OR site:cancaonova.com OR site:acidigital.com',
+        f'"santo do dia" "{dia.day} de {_mes_pt(dia.month)}" site:vaticannews.va OR site:cancaonova.com OR site:acidigital.com',
+    ]
+    resultados = []
+    padroes = [
+        r"Nossa Senhora do [ÓO]", r"São [A-ZÁÉÍÓÚÂÊÔÃÕÇ][^,.;:!?]{2,55}",
+        r"Santa [A-ZÁÉÍÓÚÂÊÔÃÕÇ][^,.;:!?]{2,55}",
+        r"Santo [A-ZÁÉÍÓÚÂÊÔÃÕÇ][^,.;:!?]{2,55}",
+    ]
+    for consulta in consultas:
+        url = "https://www.bing.com/search?format=rss&q=" + quote_plus(consulta)
+        try:
+            resposta = await client.get(url, headers={"Accept": "application/rss+xml,application/xml"})
+            resposta.raise_for_status()
+            raiz = ET.fromstring(resposta.text)
+            for entrada in raiz.findall(".//item"):
+                titulo = entrada.findtext("title") or ""
+                descricao = entrada.findtext("description") or ""
+                link = entrada.findtext("link") or ""
+                host = (urlparse(link).hostname or "").lower()
+                if not any(host == d or host.endswith("." + d) for d in dominios_confiaveis):
+                    continue
+                texto = html.unescape(titulo + " " + descricao)
+                for padrao in padroes:
+                    for nome in re.findall(padrao, texto, flags=re.I):
+                        nome = nome.strip()
+                        # Evita capturar frases longas ou títulos jornalísticos.
+                        if len(nome) > 75 or re.search(r"(morto|morta|assassin|emboscada|tiros|polícia|policia|acidente|busca)", nome, re.I):
+                            continue
+                        chave = nome.casefold()
+                        if any(chave == x["nome"].casefold() for x in resultados):
+                            continue
+                        resultados.append({
+                            "nome": nome,
+                            "resumo": "",
+                            "tipo": "tradicional",
+                            "prioridade": 20,
+                            "fonte": urlparse(link).hostname,
+                            "url": link,
+                        })
+        except (httpx.HTTPError, ET.ParseError) as exc:
+            logging.warning("Falha na pesquisa web complementar: %s", exc)
+            continue
+    return resultados
+
+
+def _mes_pt(mes: int) -> str:
+    return ("janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split())[mes - 1]
+
+
+async def _completar_dados(client: httpx.AsyncClient, item: dict) -> dict:
+    """Obtém resumo/imagem da Wikipédia sem substituir uma biografia católica válida."""
+    nome = item["nome"]
+    resumo_original = (item.get("resumo") or "").strip()
     try:
-        artigo = await buscar_artigo_wikipedia(client, nome)
-        if artigo:
-            resultado["nome"] = artigo["title"]
-            resumo = artigo["extract"]
-            if len(resumo) > 650:
-                resumo = resumo[:650].rsplit(" ", 1)[0] + "..."
-            resultado["resumo"] = resumo
-            resultado["imagem_url"] = artigo["imagem_url"]
-    except (httpx.HTTPError, ValueError) as exc:
-        logging.warning("Falha na pesquisa biográfica de %s: %s", nome, exc)
+        resposta = await client.get(WIKIPEDIA_API, params={
+            "action": "query", "format": "json", "list": "search",
+            "srsearch": nome, "srlimit": 5,
+        })
+        resposta.raise_for_status()
+        artigos = resposta.json().get("query", {}).get("search", [])
+        for artigo in artigos:
+            titulo = artigo.get("title", "")
+            # Não aceitar páginas evidentemente alheias ao nome pesquisado.
+            if not titulo or not any(p in titulo.casefold() for p in re.findall(r"[\wÀ-ÿ]+", nome.casefold()) if len(p) > 3):
+                continue
+            pagina = await client.get(WIKIPEDIA_API, params={
+                "action": "query", "format": "json", "prop": "extracts|pageimages",
+                "exintro": 1, "explaintext": 1, "piprop": "original|thumbnail",
+                "pithumbsize": 900, "redirects": 1, "titles": titulo,
+            })
+            pagina.raise_for_status()
+            paginas = pagina.json().get("query", {}).get("pages", {})
+            for dados in paginas.values():
+                resumo_wiki = (dados.get("extract") or "").strip()
+                imagem = (dados.get("original") or {}).get("source") or (dados.get("thumbnail") or {}).get("source")
+                if imagem and not item.get("imagem_url"):
+                    item["imagem_url"] = imagem
+                if resumo_wiki and len(resumo_wiki) > 50 and not resumo_original:
+                    item["resumo"] = resumo_wiki[:650].rsplit(" ", 1)[0] + ("..." if len(resumo_wiki) > 650 else "")
+                if item.get("imagem_url"):
+                    return item
+    except (httpx.HTTPError, ValueError, KeyError) as exc:
+        logging.warning("Não foi possível completar dados de %s: %s", nome, exc)
+    if not item.get("resumo"):
+        item["resumo"] = "Não foi possível obter uma biografia adicional em fonte confiável."
+    return item
 
-    return resultado
+
+def _deduplicar(items: list[dict]) -> list[dict]:
+    saida, vistos = [], set()
+    for item in items:
+        chave = re.sub(r"\W+", " ", item["nome"].lower()).strip()
+        if chave and chave not in vistos:
+            vistos.add(chave)
+            saida.append(item)
+    return saida
 
 
 async def buscar_santo_automatico(data_ref: datetime | None = None) -> dict:
-    """
-    Consulta o calendário do Brasil para a data atual e pesquisa até três
-    celebrações, priorizando solenidades, festas e memórias.
-    """
-    agora = data_ref or datetime.now(TZ_BRASILIA)
-    if agora.tzinfo is None:
-        agora = agora.replace(tzinfo=TZ_BRASILIA)
-    data_dia = agora.astimezone(TZ_BRASILIA).date()
-
-    registro = {
-        "data": data_dia.strftime("%d/%m/%Y"),
-        "celebracoes": [],
-        # Campos mantidos para compatibilidade com o bot.py atual.
+    """Retorna até três celebrações oficiais; se não houver, até três tradicionais."""
+    data_ref = data_ref or datetime.now(TZ_BRASILIA)
+    dia = data_ref.date()
+    resultado = {
         "nome": "Celebrações do dia",
         "resumo": "",
         "imagem_url": None,
+        "celebracoes": [],
+        "data": dia.strftime("%d/%m/%Y"),
+        "categoria": "tradicional",
     }
-
     try:
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(30.0),
-            headers=HEADERS,
-            follow_redirects=True,
-        ) as client:
-            eventos = await buscar_calendario(client, data_dia)
+        async with httpx.AsyncClient(timeout=30, headers=HEADERS, follow_redirects=True) as client:
+            oficiais = []
+            try:
+                oficiais = await _calendario_brasil(client, dia)
+            except httpx.HTTPError as exc:
+                logging.warning("Falha no calendário brasileiro: %s", exc)
 
-            if not eventos:
-                registro["resumo"] = (
-                    "O calendário consultado não retornou celebrações de santos "
-                    "para esta data. Isso não significa que não existam devoções "
-                    "ou celebrações locais."
+            if oficiais:
+                escolhidos = oficiais[:3]
+                resultado["categoria"] = "oficial"
+            else:
+                # Sem memória de santo no calendário brasileiro: consultar o santoral tradicional.
+                tradicionais = []
+                try:
+                    tradicionais.extend(await _vatican_fallback(client, dia))
+                except httpx.HTTPError as exc:
+                    logging.warning("Falha ao consultar Vatican News: %s", exc)
+                try:
+                    tradicionais.extend(await _buscar_na_web(client, dia))
+                except httpx.HTTPError as exc:
+                    logging.warning("Falha na pesquisa complementar: %s", exc)
+                escolhidos = _deduplicar(tradicionais)[:3]
+                resultado["categoria"] = "tradicional"
+
+            completos = []
+            for item in escolhidos:
+                completos.append(await _completar_dados(client, item))
+            resultado["celebracoes"] = completos
+            if completos:
+                resultado["nome"] = completos[0]["nome"]
+                resultado["resumo"] = completos[0]["resumo"]
+                resultado["imagem_url"] = next((x.get("imagem_url") for x in completos if x.get("imagem_url")), None)
+            else:
+                resultado["resumo"] = (
+                    "Não foram encontradas celebrações de santos no calendário brasileiro nem "
+                    "registros tradicionais suficientes nas fontes consultadas para esta data."
                 )
-                return registro
-
-            # Em dias com várias celebrações, prioriza a hierarquia litúrgica.
-            selecionados = eventos[:MAX_SANTOS]
-
-            tarefas = [
-                pesquisar_dados_santo(client, evento)
-                for evento in selecionados
-            ]
-            registro["celebracoes"] = await asyncio.gather(*tarefas)
-
-            # Compatibilidade com bot.py: ele ainda pode usar estes três campos.
-            if registro["celebracoes"]:
-                registro["nome"] = " / ".join(
-                    santo["nome"] for santo in registro["celebracoes"]
-                )
-                registro["resumo"] = "\\n\\n".join(
-                    f"{santo['nome']}: {santo['resumo']}"
-                    for santo in registro["celebracoes"]
-                )
-                registro["imagem_url"] = next(
-                    (
-                        santo["imagem_url"]
-                        for santo in registro["celebracoes"]
-                        if santo.get("imagem_url")
-                    ),
-                    None,
-                )
-
-    except httpx.HTTPStatusError as exc:
-        logging.error(
-            "Erro HTTP ao consultar calendário: %s",
-            exc.response.status_code,
-        )
-        registro["resumo"] = (
-            "Não consegui acessar o calendário litúrgico neste momento. "
-            "Tentarei novamente na próxima execução."
-        )
-    except httpx.RequestError as exc:
-        logging.error("Erro de conexão ao consultar calendário: %s", exc)
-        registro["resumo"] = (
-            "Não consegui conectar ao calendário litúrgico neste momento."
-        )
     except Exception:
-        logging.exception("Erro inesperado ao buscar as celebrações do dia.")
-        registro["resumo"] = "Ocorreu um erro inesperado ao consultar as celebrações."
-
-    return registro
+        logging.exception("Falha geral ao pesquisar as celebrações de %s", dia)
+        resultado["resumo"] = "Não foi possível consultar as fontes online neste momento."
+    return resultado
 
 
 def montar_legenda(item: dict) -> str:
-    data_texto = item.get("data", "")
+    """Monta uma legenda compatível com o bot antigo e lista até três nomes."""
+    data_txt = item.get("data")
     celebracoes = item.get("celebracoes") or []
-
-    partes = ["Bom dia!!!", ""]
-    if data_texto:
-        partes.extend([f"Hoje, {data_texto}, celebramos:", ""])
-
+    linhas = ["Bom dia!!!", ""]
+    if data_txt:
+        linhas.extend([f"Hoje, {data_txt}, celebramos:", ""])
     if celebracoes:
-        for indice, santo in enumerate(celebracoes, start=1):
-            partes.append(f"{indice}. {santo['nome']}")
-            partes.append(santo["resumo"])
-            partes.append("")
+        if item.get("categoria") == "oficial":
+            linhas.append("Celebrações do calendário litúrgico do Brasil:")
+        else:
+            linhas.append("Santos e devoções tradicionalmente associados a esta data (não necessariamente celebrações oficiais no Brasil):")
+        linhas.append("")
+        for indice, santo in enumerate(celebracoes[:3], 1):
+            linhas.append(f"{indice}. {santo['nome']}")
+            if santo.get("resumo"):
+                linhas.append(santo["resumo"])
+            if santo.get("fonte"):
+                linhas.append(f"Fonte: {santo['fonte']}")
+            linhas.append("")
     else:
-        partes.extend([item.get("resumo", "Não foi possível consultar as celebrações de hoje."), ""])
-
-    partes.append("Ah, só um lembrete: o sheep é um vagabundo")
-    return "\n".join(partes).strip()[:1024]
+        linhas.extend([item.get("resumo", ""), ""])
+    linhas.append("Ah, lembrete: O Sheep é um vagabundo")
+    return "\n".join(linhas)
