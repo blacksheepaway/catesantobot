@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import sys
 import time
 from datetime import datetime
@@ -31,6 +32,15 @@ TEXT_LIMIT = 4096
 PAUSA = 0.5
 
 log = logging.getLogger("catesantobot")
+
+_TOKEN_RE = re.compile(r"bot\d+:[A-Za-z0-9_-]+")
+
+
+class _FormatoSemToken(logging.Formatter):
+    """Esconde o token do bot em qualquer linha de log (URLs, erros, tracebacks)."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return _TOKEN_RE.sub("bot<TOKEN>", super().format(record))
 
 
 # ---------------------------------------------------------------- funções puras
@@ -296,7 +306,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="fica ligado e responde /santo no grupo (rodízio dos santos do dia)")
     args = ap.parse_args(argv)
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+    logging.basicConfig(level=logging.INFO)
+    for h in logging.getLogger().handlers:
+        h.setFormatter(_FormatoSemToken("%(asctime)s - %(levelname)s - %(message)s"))
+    # httpx registra cada URL em INFO, e a URL do Telegram contém o token do bot.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     load_dotenv()
 
     if args.serve:

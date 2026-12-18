@@ -159,3 +159,12 @@ def test_tratar_update_so_responde_no_grupo(monkeypatch):
     assert bot.tratar_update(tg, msg(-100, "oi")) is False
     assert bot.tratar_update(tg, {"edited_message": {}}) is False
     assert len(chamadas) == 2
+
+
+def test_formatter_esconde_token():
+    import logging
+    fmt = bot._FormatoSemToken("%(message)s")
+    rec = logging.LogRecord("x", logging.WARNING, __file__, 1,
+                            "erro em https://api.telegram.org/bot123456:ABC-def_GHI/getUpdates?x=1", None, None)
+    saida = fmt.format(rec)
+    assert "ABC-def_GHI" not in saida and "bot<TOKEN>/getUpdates" in saida
