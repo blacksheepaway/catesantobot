@@ -427,7 +427,7 @@ def montar_legenda(item: dict) -> str:
     """Monta uma legenda compatível com o bot antigo e lista até três nomes."""
     data_txt = item.get("data")
     celebracoes = item.get("celebracoes") or []
-    linhas = ["Bom dia.", ""]
+    linhas = ["Bom dia, Catebunker.", ""]
     if data_txt:
         linhas.extend([f"Hoje, {data_txt}, celebramos:", ""])
     if celebracoes:

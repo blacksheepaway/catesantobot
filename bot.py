@@ -75,7 +75,7 @@ def planejar_envio(texto: str) -> tuple[str, str | None]:
 
 
 def abertura(mm_dd: str, agora: datetime) -> str:
-    return f"Bom dia.\nHoje, {agora.strftime('%d/%m/%Y')}, celebramos:"
+    return f"Bom dia, Catebunker.\nHoje, {agora.strftime('%d/%m/%Y')}, celebramos:"
 
 
 def dividir_texto(texto: str, limite: int = TEXT_LIMIT) -> list[str]:
