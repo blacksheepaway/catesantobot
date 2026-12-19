@@ -1,0 +1,33 @@
+{
+  "santos": [
+    {
+      "nome": "Santa Melânia, a Jovem",
+      "imagem": "img/12-31-melania.jpg",
+      "texto": "31 de dezembro é a festa de Santa Melânia, a Jovem: nobre romana que se tornou asceta, fundadora e abadessa e Mãe do Deserto, falecida neste dia em 439.\nCasada aos 13 anos com Valério Piniano, fugiu com ele da invasão visigoda para Tagaste, no norte da África, onde conheceram Santo Agostinho.\nDepois de viúva, em 432, dirigiu o convento do Monte das Oliveiras, em Jerusalém.",
+      "padroeiro": "invocada contra a morte de filhos; padroeira dos exilados"
+    },
+    {
+      "nome": "Santa Columba de Sens",
+      "imagem": "img/12-31-columba-sens.jpg",
+      "texto": "31 de dezembro é a festa de Santa Columba de Sens: nobre hispano-romana, convertida ao cristianismo, virgem e mártir, decapitada em 273.\nFugiu da Espanha para a Gália, escapando da perseguição do imperador Aureliano, mas foi presa e martirizada em Sens.\nSobre seu túmulo foi erguida uma capela e, mais tarde, a abadia de Sens.",
+      "padroeiro": "invocada para obter chuva; pombas e pombos; Charvensod (Itália), Deerlijk (Bélgica), Meaux e Sens (França)"
+    },
+    {
+      "nome": "São Zótico de Constantinopla",
+      "imagem": "img/12-31-zotico.jpg",
+      "texto": "31 de dezembro é a festa de São Zótico de Constantinopla, \"o Protetor dos Órfãos\": nobre romano do século IV, filantropo, sacerdote e mártir. Construiu um hospital, um orfanato e um abrigo para os sem-teto, onde cuidava de leprosos.\nPregou a fé ortodoxa contra o imperador ariano Constâncio e por isso foi martirizado, arrastado pelas ruas atrás de um asno selvagem, por volta de 350.",
+      "padroeiro": "os pobres"
+    },
+    {
+      "nome": "Santos Saviniano e Potenciano de Sens",
+      "imagem": "img/12-31-savinio-potenciano.jpg",
+      "texto": "31 de dezembro é a festa dos Santos Saviniano e Potenciano: missionários romanos do século IV, pregadores, bispos, mártires e copadroeiros de Sens.\nSão Saviniano é tradicionalmente o primeiro bispo de Sens, na França, e São Potenciano, o segundo; ambos morreram por volta do ano 300.\nAlgumas lendas os fazem discípulos de São Pedro, o que é impossível pelas datas.",
+      "padroeiro": "Sens, na França (diocese e arquidiocese)"
+    },
+    {
+      "nome": "São Teofilato de Ócrida",
+      "imagem": "img/12-31-teofilato.jpg",
+      "texto": "31 de dezembro é a festa de São Teofilato de Ócrida: diácono grego bizantino, exegeta, teólogo e arcebispo de Ácrida.\nFoi funcionário da igreja de Santa Sofia, em Constantinopla, e, relutante, tornou-se bispo de Ócrida, na Macedônia, por 25 anos.\nMuitas de suas homilias e comentários chegaram até nós. Morreu em 1126."
+    }
+  ]
+}

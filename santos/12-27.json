@@ -1,0 +1,36 @@
+{
+  "santos": [
+    {
+      "nome": "São João, Apóstolo e Evangelista",
+      "imagem": "img/12-27-joao-evangelista.jpg",
+      "texto": "27 de dezembro é a festa de São João, Apóstolo e Evangelista, também conhecido como o \"Discípulo Amado\" e o \"Filho do Trovão\".\nFilho de Zebedeu e Salomé e irmão de São Tiago Maior, foi o único dos Doze a não abandonar Jesus na Paixão, ficando ao pé da cruz, onde recebeu Nossa Senhora aos seus cuidados.\nÉ tradicionalmente considerado o autor do quarto Evangelho, de três Epístolas e, possivelmente, do Apocalipse.",
+      "padroeiro": "amor, lealdade, amizades, autores, editores e teólogos; invocado contra envenenamentos, queimaduras e epilepsia"
+    },
+    {
+      "nome": "São Sviatoslav II de Quieve",
+      "imagem": "img/12-27-svyatoslav.jpg",
+      "texto": "27 de dezembro é a festa de São Sviatoslav II Iaroslávitch (Yaroslavich): nobre rurikida, Príncipe da Volínia e de Chernigov, Grão-Príncipe da Rus' de Quieve e benfeitor da Igreja, que morreu neste dia em 1076.\nFilho de Iaroslav, o Sábio, assumiu o trono de Quieve em 1073, depondo seu irmão Iziaslav com o apoio de seu irmão Vsevolod, e governou até a morte.\nMandou compilar ao menos duas coletâneas de textos."
+    },
+    {
+      "nome": "Beato Odoardo Focherini",
+      "imagem": "img/12-27-focherini.jpg",
+      "texto": "27 de dezembro é a festa do Beato Odoardo Focherini: jornalista italiano, pai de sete filhos e mártir da caridade, preso por fornecer documentos falsos a quem fugia dos nazistas e morto no campo de concentração de Hersbruck neste dia em 1944.\nNascido em Carpi em 1907, ajudou judeus a escapar para a Suíça e, em 1969, foi reconhecido pelo Yad Vashem como Justo entre as Nações.\nFoi beatificado pelo Papa Francisco em 15 de junho de 2013."
+    },
+    {
+      "nome": "São Teófanes, o Marcado",
+      "imagem": "img/12-27-teofanes.jpg",
+      "texto": "27 de dezembro é a festa de São Teófanes, o Marcado: hieromonge bizantino do mosteiro de São Sabas, defensor das imagens sagradas, hinógrafo e Metropolita de Niceia, onde morreu em 845.\nIrmão de São Teodoro, foi perseguido pelos imperadores iconoclastas e, em 831, teve versos gravados na testa, de onde vem o epíteto \"Marcado\".\nFoi arcebispo de Niceia a partir de 842 e escreveu muitos poemas e hinos religiosos."
+    },
+    {
+      "nome": "Santa Fabíola",
+      "imagem": "img/12-27-fabiola.jpg",
+      "texto": "27 de dezembro é a festa de Santa Fabíola: nobre romana, enfermeira, correspondente de São Jerônimo, benfeitora da Igreja e dos pobres e asceta, que morreu neste dia em 399.\nDivorciou-se de um primeiro marido abusivo e adúltero e, depois de fazer penitência pública, foi readmitida na comunhão da Igreja.\nFundou o primeiro hospital do Ocidente e construiu em Porto um hospício para peregrinos e pobres, em parceria com São Pamáquio.",
+      "padroeiro": "pessoas divorciadas, casamentos difíceis, vítimas de abuso, de adultério e de infidelidade, e viúvas"
+    },
+    {
+      "nome": "Beato Hesso de Beinwil",
+      "imagem": "img/12-27-hesso.jpg",
+      "texto": "27 de dezembro é a festa do Beato Hesso de Beinwil: monge beneditino alemão, procurador da Abadia de Hirschau e abade-fundador de Beinwil, que morreu em 1133.\nServiu em Hirschau sob o Beato Guilherme e, em 1085, fundou a abadia de Beinwil, na Suíça, da qual foi o primeiro abade."
+    }
+  ]
+}

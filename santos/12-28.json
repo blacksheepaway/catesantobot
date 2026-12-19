@@ -1,0 +1,27 @@
+{
+  "santos": [
+    {
+      "nome": "Santos Inocentes",
+      "imagem": "img/12-28-santos-inocentes.jpg",
+      "texto": "28 de dezembro é a festa dos Santos Inocentes (Childermas, ou \"Missa das Crianças\"), que recorda os meninos de Belém massacrados pelo rei Herodes, o Grande: os protomártires por Cristo.\nSegundo o Evangelho de Mateus (2,16-18), Herodes mandou matar todos os meninos de Belém e arredores com dois anos de idade ou menos, quando percebeu que fora enganado pelos magos.",
+      "padroeiro": "bebês, crianças, coroinhas, meninos de coro, enjeitados e estudantes; invocados contra a ambição e o ciúme"
+    },
+    {
+      "nome": "20.000 Mártires de Nicomédia",
+      "imagem": "img/12-28-martires-nicomedia.jpg",
+      "texto": "28 de dezembro é a festa dos 20.000 Mártires de Nicomédia, mortos durante a perseguição de Diocleciano, no início do século IV, muitos queimados vivos ou decapitados por se recusarem a oferecer sacrifícios pagãos no dia de Natal.\nSegundo a tradição, em Nicomédia, na Bitínia (atual İzmit, na Turquia), muitos foram trancados nas igrejas, que foram incendiadas com eles dentro.\nOs historiadores modernos costumam tratar o número de 20.000 como simbólico.",
+      "padroeiro": "cristãos perseguidos"
+    },
+    {
+      "nome": "Beato Hryhoriy Khomyshyn",
+      "imagem": "img/12-28-khomyshyn.jpg",
+      "texto": "28 de dezembro é a festa do Beato Hryhoriy (Gregório) Khomyshyn: camponês galício-ucraniano, sacerdote greco-católico, reitor do Seminário Teológico de Lviv, Eparca de Stanyslaviv, escritor e mártir da perseguição soviética, torturado até a morte na prisão de Lukyanivska, em Kiev, em 1945.\nNascido em 1867, foi ordenado sacerdote em 1893 e sagrado bispo em 1904.\nPreso pela NKVD em abril de 1945, recusou-se a renunciar à União de Brest. Foi beatificado por São João Paulo II em 27 de junho de 2001."
+    },
+    {
+      "nome": "Beata Mattia de Matelica (Mattia de Nazarei)",
+      "imagem": "img/12-28-mattia.jpg",
+      "texto": "28 de dezembro é a festa da Beata Mattia de Nazarei, virgem: nobre italiana, monja clarissa e abadessa de Matelica, que morreu neste dia em 1319.\nNascida em 1253, filha do conde Gualtiero Nazarei, fugiu de um casamento arranjado para o convento de Santa Maddalena, em Matelica, do qual foi abadessa por quarenta anos, a partir de 1279.\nSeu culto foi confirmado pelo Papa Clemente XIII em 1765.",
+      "padroeiro": "Matelica"
+    }
+  ]
+}

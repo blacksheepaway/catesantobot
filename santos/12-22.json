@@ -1,0 +1,20 @@
+{
+  "santos": [
+    {
+      "nome": "Santa Francisca Xavier Cabrini",
+      "imagem": "img/12-22-cabrini.jpg",
+      "texto": "22 de dezembro é a festa de Santa Francisca Xavier Cabrini, virgem: religiosa ítalo-americana, professora e fundadora das Missionárias do Sagrado Coração de Jesus, que morreu neste dia em 1917, em Chicago.\nFundou 67 instituições (escolas, hospitais e orfanatos) na América do Norte e do Sul e na Europa.\nNaturalizou-se cidadã americana em 1909 e foi canonizada em 1946, a primeira cidadã americana a ser canonizada.",
+      "padroeiro": "emigrantes, imigrantes, órfãos e administradores de hospitais; invocada contra a malária"
+    },
+    {
+      "nome": "Beata Jutta de Sponheim",
+      "imagem": "img/12-22-jutta.jpg",
+      "texto": "22 de dezembro é a festa da Beata Jutta de Sponheim, virgem: nobre renana do século XII, monja beneditina, reclusa, abadessa de Disibodenberg e mentora de Santa Hildegarda de Bingen.\nEm 1º de novembro de 1106 passou a viver como reclusa junto à abadia de Disibodenberg, e as jovens que se reuniram em torno dela formaram uma comunidade beneditina.\nFoi sua abadessa de 1116 até morrer neste dia em 1136, quando Hildegarda assumiu a direção."
+    },
+    {
+      "nome": "São Hunger, Bispo de Utrecht",
+      "imagem": "img/12-22-hunger.jpg",
+      "texto": "22 de dezembro é a festa de São Hunger, Bispo de Utrecht, que foi forçado a abandonar sua cidade quando ela foi atacada pelos vikings. O rei franco Lotário II lhe deu um mosteiro em Berg, às margens do Ruhr; depois ele se mudou para Deventer e morreu em Prüm neste dia em 866.\nFoi bispo de Utrecht a partir de 856."
+    }
+  ]
+}

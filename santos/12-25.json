@@ -1,0 +1,31 @@
+{
+  "santos": [
+    {
+      "nome": "Natal do Senhor",
+      "imagem": "img/12-25-natal.jpg",
+      "texto": "25 de dezembro é o Natal, ou “Cristo-Missa” (Missa de Cristo), também chamado de Solenidade da Natividade do Senhor, que marca o fim do Advento e o início do Tempo do Natal.\nO Natal tem quatro Missas, cada uma com leituras próprias: a da Vigília, a da Noite (a Missa do Galo), a da Aurora e a do Dia."
+    },
+    {
+      "nome": "Santa Anastácia de Sírmio",
+      "imagem": "img/12-25-anastasia.jpg",
+      "texto": "25 de dezembro é a festa da Grande Mártir Santa Anastácia, a Pharmakolytria (“Libertadora de Poções”), martirizada neste dia no ano 304. É invocada contra os venenos e tem a distinção especial de ser lembrada na segunda Missa do dia de Natal, no rito romano tradicional.\nMorreu em Sírmio, na província romana da Panônia, durante a perseguição de Diocleciano.\nSeu nome consta no Cânon Romano da Missa, junto com os de outras seis virgens e mártires.",
+      "padroeiro": "mártires, tecelões, viúvas, farmacêuticos, médicos, boticários e curandeiros; invocada contra venenos"
+    },
+    {
+      "nome": "Santa Alburga de Wilton",
+      "imagem": "img/12-25-aethelburh.jpg",
+      "texto": "25 de dezembro é a festa de Santa Æthelburh (Alburga) de Wilton: princesa anglo-saxã de Wessex, viúva e fundadora e abadessa beneditina, que morreu neste dia em 810.\nEra meia-irmã do rei Egberto de Wessex e esposa do conde Wulstan de Wiltshire.\nEnviuvou em 800 e transformou a Abadia de Wilton em um convento feminino."
+    },
+    {
+      "nome": "Beato Jacopone de Todi",
+      "imagem": "img/12-25-jacopone.jpg",
+      "texto": "25 de dezembro é a festa do Beato Jacopone de Todi (Iacopone da Todi), também chamado de “Louco Tiago” (“Crazy Jim”). Nobre e advogado italiano que se tornou frade franciscano, asceta, místico e poeta, morreu neste dia em 1306.\nDepois que sua esposa, Vanna, morreu no desabamento da arquibancada de um torneio, ele distribuiu seus bens, tornou-se terciário franciscano e entrou na Ordem dos Frades Menores em 1278.\nO poema Stabat Mater é tradicionalmente atribuído a ele.",
+      "padroeiro": "Todi (Itália)"
+    },
+    {
+      "nome": "Beato Fulco de Toulouse",
+      "imagem": "img/12-25-fulco.jpg",
+      "texto": "25 de dezembro é a festa do Beato Fulco (Folquet de Marselha), “o Bispo Menestrel”: célebre trovador francês que se tornou monge cisterciense, abade, Bispo de Toulouse e inquisidor. Líder da Cruzada Albigense, ajudou São Domingos a fundar a Ordem dos Dominicanos e morreu neste dia em 1231.\nFilho de uma família de comerciantes genoveses de Marselha, entrou na abadia de Thoronet por volta de 1195 e foi eleito Bispo de Toulouse em 1205.\nEm 1206, fundou o convento de Prouille e ajudou a criar a Universidade de Toulouse."
+    }
+  ]
+}
