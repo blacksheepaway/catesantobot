@@ -1,0 +1,43 @@
+{
+  "santos": [
+    {
+      "nome": "São Dagoberto II",
+      "imagem": "img/23-dagoberto.jpg",
+      "texto": "23 de dezembro é a festa de São Dagoberto II: príncipe merovíngio, exilado na Irlanda, rei dos francos da Austrásia, apoiador da Igreja, reformador monetário e mártir, assassinado enquanto caçava, neste dia, no ano 679.\nFilho de São Sigeberto III, foi sequestrado e exilado ainda criança, depois que Grimoaldo usurpou o trono em favor do próprio filho.\nSegundo a tradição, é pai de Santa Irmina de Oeren e de Santa Adela de Pfalzel.",
+      "padroeiro": "reis, órfãos, vítimas de sequestro e pais de famílias numerosas"
+    },
+    {
+      "nome": "Beato Hartmann de Brixen",
+      "imagem": "img/23-hartmann.jpg",
+      "texto": "23 de dezembro é a festa do Beato Hartmann von Polling: nobre bávaro, cônego regular agostiniano, prior de Herrenchiemsee, preboste de Klosterneuburg, reformador eclesiástico e Bispo de Brixen, onde morreu neste dia em 1164.\nFoi bispo de Brixen de 1140 até sua morte e aconselhava os pobres, o clero, papas e imperadores.\nSeu culto foi confirmado em 1784, pelo Papa Pio VI.",
+      "padroeiro": "Brixen, diocese de Bolzano-Bressanone e gestantes"
+    },
+    {
+      "nome": "Beato Nicolau Factor",
+      "imagem": "img/23-nicolau-factor.jpg",
+      "texto": "23 de dezembro é a festa do Beato Nicolau Factor i Estanya: camponês valenciano do século XVI, asceta, frade franciscano, sacerdote, místico, pregador itinerante, pintor maneirista, custódio de Gilet, Xelva, Puçol, Sogorb e Bocairent, e conselheiro de João de Ribera.\nNasceu em Valência em 1520, tomou o hábito franciscano em 1537, foi ordenado sacerdote em 1544 e morreu em Valência em 1583."
+    },
+    {
+      "nome": "São Naum de Ócrida",
+      "imagem": "img/23-naum.jpg",
+      "texto": "23 de dezembro é a festa de São Naum de Ócrida, \"Apóstolo dos Eslavos\": nobre búlgaro, sacerdote e monge, missionário na Grande Morávia, tradutor, cofundador da Escola Literária de Preslav, conselheiro do príncipe São Boris Miguel e taumaturgo, que morreu neste dia no ano 910.\nDiscípulo de São Cirilo e São Metódio, foi ordenado sacerdote em Roma em 867 ou 868, junto com Gorazd e São Clemente de Ócrida.\nEm 905 fundou um mosteiro às margens do lago Ócrida, que hoje leva seu nome."
+    },
+    {
+      "nome": "São João Câncio (Jan Kanty)",
+      "imagem": "img/23-joao-cancio.jpg",
+      "texto": "23 de dezembro é a festa de São João Câncio (Jan Kanty): sacerdote polonês do século XV, filósofo escolástico, teólogo, físico (cuja obra sobre a teoria do ímpeto antecipou as de Galileu e Newton), benfeitor dos pobres e professor de Sagrada Escritura na Academia de Cracóvia, hoje Universidade Jaguelônica.\nNasceu em Kęty, perto de Oświęcim, e fez uma peregrinação a Jerusalém e quatro a Roma, a pé.\nFoi canonizado em 1767 pelo Papa Clemente XIII.",
+      "padroeiro": "Polônia, Lituânia e Universidade Jaguelônica"
+    },
+    {
+      "nome": "São Thorlák Thórhallsson",
+      "imagem": "img/23-thorlak.jpg",
+      "texto": "23 de dezembro é a festa de São Thorlák Thórhallsson, também lembrada na Islândia como Þorláksmessa (\"Missa de Thorlák\"): sacerdote nórdico, cônego regular agostiniano, fundador e abade de Þykkvabær, sexto Bispo de Skálholt, reformador eclesiástico e padroeiro de sua Islândia natal, onde morreu neste dia em 1193.\nFoi diácono antes dos 15 anos e estudou em Paris e em Lincoln.\nFoi canonizado em 1984 pelo Papa São João Paulo II.",
+      "padroeiro": "Islândia, pescadores, católicos da Escandinávia e pessoas com autismo"
+    },
+    {
+      "nome": "São Ivo de Chartres",
+      "imagem": "img/23-ivo-de-chartres.jpg",
+      "texto": "23 de dezembro é a festa de São Ivo de Chartres: francês, sacerdote, canonista, filósofo, teólogo, prior de Saint-Quentin de Beauvais, Bispo de Chartres e reformador gregoriano, que morreu neste dia em 1115.\nFoi bispo de Chartres de 1090 até sua morte e é autor das obras canônicas Tripartita, Decretum e Panormia.\nEstudou na Abadia de Bec, na Normandia, sob Lanfranco, junto com Santo Anselmo de Cantuária."
+    }
+  ]
+}

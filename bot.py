@@ -1,6 +1,6 @@
 """CatesantoBot: envia o(s) santo(s) do dia ao grupo do Telegram.
 
-Dados curados ficam em santos/MM-DD.json (imagens em santos/img/). Se não
+Dados curados ficam em santos/MM/DD.json (imagens em santos/MM/img/). Se não
 houver arquivo para o dia, usa a busca automática de santo.py.
 
 Uso:
@@ -46,8 +46,9 @@ class _FormatoSemToken(logging.Formatter):
 # ---------------------------------------------------------------- funções puras
 
 def arquivo_do_dia(mm_dd: str, santos_dir: Path = SANTOS_DIR) -> Path | None:
-    """Retorna santos/MM-DD.json se existir, senão None."""
-    caminho = Path(santos_dir) / f"{mm_dd}.json"
+    """Retorna santos/MM/DD.json se existir, senão None. `mm_dd` vem como "12-18"."""
+    mes, dia = mm_dd.split("-")
+    caminho = Path(santos_dir) / mes / f"{dia}.json"
     return caminho if caminho.is_file() else None
 
 

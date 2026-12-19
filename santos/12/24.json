@@ -1,0 +1,29 @@
+{
+  "santos": [
+    {
+      "nome": "Véspera de Natal",
+      "imagem": "img/24-vespera-natal.jpg",
+      "texto": "24 de dezembro é a Véspera de Natal, ou a Vigília da Solenidade da Natividade do Senhor, quando os católicos observam tradicionalmente os costumes do jejum e da abstinência. No Rito Bizantino, é chamada de Paramony e encerra o Jejum da Natividade, de 40 dias.\nA Missa da Vigília é celebrada ao entardecer, na hora das I Vésperas, e a Missa da Noite (a Missa do Galo) na passagem de 24 para 25 de dezembro."
+    },
+    {
+      "nome": "Santa Irmina de Oeren",
+      "imagem": "img/24-irmina.jpg",
+      "texto": "24 de dezembro é a festa de Santa Irmina de Trier (Oeren), esposa de Hugoberto, senescal franco merovíngio e conde palatino. Viúva por volta de 697, doou terras a São Willibrord para a fundação da Abadia de Echternach, tornou-se religiosa e, mais tarde, abadessa de Oeren.\nSegundo a tradição, era irmã de Santa Adela de Pfalzel e morreu no mosteiro de Weissenburg por volta de 720."
+    },
+    {
+      "nome": "São Gregório de Espoleto",
+      "imagem": "img/24-gregorio-espoleto.jpg",
+      "texto": "24 de dezembro é a festa de São Gregório de Espoleto: sacerdote ítalo-romano e mártir, torturado e decapitado neste dia no ano 304, durante a Grande Perseguição.\nFoi denunciado ao general Flaco, enviado a Espoleto com a ordem do imperador Maximiano de punir os cristãos.\nSuas relíquias foram levadas para Colônia a pedido do imperador Otão I e, em 993, parte delas foi transferida para a catedral de Trier."
+    },
+    {
+      "nome": "Santa Adela de Pfalzel",
+      "imagem": "img/24-adela.jpg",
+      "texto": "24 de dezembro é a festa de Santa Adela de Pfalzel: nobre franca, viúva, religiosa e fundadora e abadessa de Pfalzel, que morreu neste dia em 735.\nSegundo a tradição, era filha do rei franco São Dagoberto II e irmã de Santa Irmina de Oeren.\nO convento de Pfalzel fica perto de Trier, na Alemanha. Em alguns calendários, sua festa é celebrada em 3 de janeiro."
+    },
+    {
+      "nome": "Santos Adão e Eva",
+      "imagem": "img/24-adao-e-eva.jpg",
+      "texto": "24 de dezembro é, tradicionalmente, a festa dos Santos Adão e Eva, celebrada não oficialmente pelos católicos do Ocidente medieval e, até hoje, por seus irmãos do Oriente.\nSegundo a tradição, arrependidos da queda, eles passaram o resto de seus dias em penitência."
+    }
+  ]
+}

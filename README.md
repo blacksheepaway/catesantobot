@@ -4,9 +4,9 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
 
 ## Como funciona
 
-- Os santos curados ficam em `santos/MM-DD.json` (por exemplo `santos/12-18.json`), e as imagens em `santos/img/`.
+- Os santos curados ficam em pastas por mês: `santos/MM/DD.json` (por exemplo `santos/12/18.json`), com as imagens do mês em `santos/MM/img/`.
 - `python bot.py` é o único ponto de entrada. Ele olha a data de hoje (fuso `America/Sao_Paulo`):
-  - se existir `santos/MM-DD.json`, envia "Bom dia!!! Hoje, DD/MM/AAAA, celebramos:" e, em seguida, uma foto por santo (a imagem local é enviada ao Telegram) com o texto na legenda e, quando houver, a linha "🙏 Padroeiro de: ...";
+  - se existir `santos/MM/DD.json`, envia "Bom dia!!! Hoje, DD/MM/AAAA, celebramos:" e, em seguida, uma foto por santo (a imagem local é enviada ao Telegram) com o texto na legenda e, quando houver, a linha "🙏 Padroeiro de: ...";
   - se não existir arquivo para o dia, usa a busca automática de `santo.py` (calendário litúrgico + fontes católicas) e envia uma única mensagem.
 - Se a legenda passar de 1024 caracteres (limite do Telegram), a foto vai só com a primeira linha e o texto completo segue em mensagem separada.
 - Se o envio de uma foto falhar, o texto daquele santo é enviado como mensagem comum e o bot continua. Se a abertura falhar, ou nenhum santo for enviado, o programa termina com erro e a Action fica vermelha.
@@ -18,7 +18,7 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
   "santos": [
     {
       "nome": "São Fulano",
-      "imagem": "img/12-18-fulano.jpg",
+      "imagem": "img/18-fulano.jpg",
       "texto": "Três a cinco linhas sobre o santo, já em português.",
       "padroeiro": "dos exemplos (opcional)"
     }
@@ -26,12 +26,12 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
 }
 ```
 
-`imagem` é o caminho relativo à pasta `santos/`. `padroeiro` é opcional.
+`imagem` é o caminho relativo à pasta do mês (`santos/MM/`). `padroeiro` é opcional.
 
 ## Adicionar um novo dia
 
-1. Crie `santos/MM-DD.json` seguindo o formato acima.
-2. Coloque as imagens (.jpg) em `santos/img/` e aponte para elas no campo `imagem`.
+1. Crie `santos/MM/DD.json` seguindo o formato acima (a pasta do mês é `01` a `12`).
+2. Coloque as imagens (.jpg) em `santos/MM/img/` e aponte para elas no campo `imagem`. Reduza cada foto para no máximo 1280 px de lado maior e qualidade 85 (`magick foto.jpg -resize "1280x1280>" -strip -quality 85 foto.jpg`); o teste recusa fotos acima de 800 KB para o repositório não crescer demais.
 3. Valide: `python -m pytest -q` e `python bot.py --dry-run --date MM-DD`.
 
 ## Testar no computador
@@ -46,7 +46,7 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
 
 ## Comando `/santo` no grupo
 
-`python bot.py --serve` deixa o bot ligado e escutando o grupo (`GRUPO_CHAT_ID`). Quando alguém manda `/santo` (ou `/hoje`), ele responde com **um** santo do dia, e a cada novo `/santo` vem o próximo da lista, em rodízio. Os santos já estão prontos nos arquivos `santos/MM-DD.json`, então a resposta é imediata. Mensagens de outros chats são ignoradas.
+`python bot.py --serve` deixa o bot ligado e escutando o grupo (`GRUPO_CHAT_ID`). Quando alguém manda `/santo` (ou `/hoje`), ele responde com **um** santo do dia, e a cada novo `/santo` vem o próximo da lista, em rodízio. Os santos já estão prontos nos arquivos `santos/MM/DD.json`, então a resposta é imediata. Mensagens de outros chats são ignoradas.
 
 - O rodízio é guardado em `estado.json` (ignorado pelo git) e recomeça a cada dia.
 - Precisa de uma máquina ligada o tempo todo (o GitHub Actions não serve para isso). O envio das 07:00 continua independente, pelo Actions.

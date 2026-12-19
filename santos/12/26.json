@@ -1,0 +1,20 @@
+{
+  "santos": [
+    {
+      "nome": "Santo Estêvão, Protomártir",
+      "imagem": "img/26-estevao.jpg",
+      "texto": "26 de dezembro é a festa de Santo Estêvão: judeu helenista, convertido, diácono, taumaturgo e protomártir, falsamente condenado por blasfêmia pelo Grande Sinédrio e apedrejado até a morte no ano 34.\nSua história é narrada nos Atos dos Apóstolos. Entre os que assistiram à sua morte estava Saulo, o futuro São Paulo.\nSeu nome, em grego, significa “coroa”.",
+      "padroeiro": "diáconos, coroinhas, fabricantes de caixões, pedreiros, construtores, cavalos, Sérvia e o povo Acoma; invocado contra dores de cabeça e enxaquecas"
+    },
+    {
+      "nome": "São Constantino de Sinada",
+      "imagem": "img/26-constantino-sinada.jpg",
+      "texto": "26 de dezembro é a festa de São Constantino de Sinada (Synnada): judeu bizantino do século IX, convertido ao cristianismo, hieromonge, asceta e místico.\nNatural de Sinada, na Frígia, foi batizado com o nome de Constantino em um mosteiro de Niceia e depois se retirou como eremita no monte Olimpo da Bitínia.\nSegundo a tradição, previu a data de sua morte oito anos antes."
+    },
+    {
+      "nome": "São Eutímio de Sardes",
+      "imagem": "img/26-eutimio.jpg",
+      "texto": "26 de dezembro é a festa de São Eutímio de Sardes: monge grego bizantino, Metropolita de Sardes, destacado defensor dos ícones e hieromártir, torturado até a morte neste dia em 831, por ordem do imperador iconoclasta Teófilo.\nParticipou do Segundo Concílio de Niceia, em 787, e foi exilado várias vezes por defender a veneração dos ícones.\nSegundo a pesquisa moderna, foi açoitado até a morte na ilha de Santo André, ao norte do cabo Akritas, na costa da Bitínia."
+    }
+  ]
+}

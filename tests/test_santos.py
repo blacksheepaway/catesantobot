@@ -14,19 +14,22 @@ sys.path.insert(0, str(ROOT))
 import bot  # noqa: E402
 
 SANTOS = ROOT / "santos"
-NOME_ARQ = re.compile(r"^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\.json$")
+NOME_ARQ = re.compile(r"^(0[1-9]|[12]\d|3[01])\.json$")
+MESES = re.compile(r"^(0[1-9]|1[0-2])$")
+LIMITE_FOTO = 800 * 1024  # mantém o repositório pequeno (o Telegram reduz as fotos de qualquer forma)
 
 
 def _arquivos():
-    return sorted(SANTOS.glob("*.json")) if SANTOS.is_dir() else []
+    return sorted(SANTOS.glob("*/*.json")) if SANTOS.is_dir() else []
 
 
 # ---------------------------------------------------------- dados reais
 
 def test_dados_reais_validos():
     for arq in _arquivos():
+        assert MESES.match(arq.parent.name), f"pasta de mês inválida: {arq.parent.name}"
         assert NOME_ARQ.match(arq.name), f"nome inválido: {arq.name}"
-        datetime.strptime("2024-" + arq.stem, "%Y-%m-%d")  # dia existente
+        datetime.strptime(f"2024-{arq.parent.name}-{arq.stem}", "%Y-%m-%d")  # dia existente
         dados = json.loads(arq.read_text(encoding="utf-8"))
         assert set(dados) == {"santos"}, arq.name
         assert isinstance(dados["santos"], list) and dados["santos"], arq.name
@@ -37,8 +40,11 @@ def test_dados_reais_validos():
                 assert isinstance(s[campo], str) and s[campo].strip(), (arq.name, campo)
             if "padroeiro" in s:
                 assert isinstance(s["padroeiro"], str) and s["padroeiro"].strip()
-            img = SANTOS / s["imagem"]
-            assert img.is_file(), f"{arq.name}: imagem ausente {s['imagem']}"
+            img = arq.parent / s["imagem"]  # relativa à pasta do mês
+            assert img.is_file(), f"{arq.parent.name}/{arq.name}: imagem ausente {s['imagem']}"
+            assert img.stat().st_size <= LIMITE_FOTO, (
+                f"{img.name} tem {img.stat().st_size // 1024} KB (limite {LIMITE_FOTO // 1024} KB): "
+                "reduza para 1280 px, qualidade 85")
             cap = bot.montar_caption(s)
             caption, extra = bot.planejar_envio(cap)
             assert len(caption) <= bot.CAPTION_LIMIT
@@ -74,12 +80,13 @@ def test_dividir_texto():
 
 
 def test_arquivo_do_dia_e_carregar(tmp_path):
-    (tmp_path / "12-18.json").write_text(
+    (tmp_path / "12").mkdir()
+    (tmp_path / "12" / "18.json").write_text(
         json.dumps({"santos": [{"nome": "X", "imagem": "img/x.jpg", "texto": "t"}]}),
         encoding="utf-8",
     )
     achado = bot.arquivo_do_dia("12-18", tmp_path)
-    assert achado == tmp_path / "12-18.json"
+    assert achado == tmp_path / "12" / "18.json"
     assert bot.carregar_dia(achado)[0]["nome"] == "X"
     assert bot.arquivo_do_dia("01-01", tmp_path) is None
 
@@ -129,10 +136,10 @@ class _TgFalso:
 
 
 def test_responder_santo_rodizio_com_arquivo(tmp_path, monkeypatch):
-    (tmp_path / "img").mkdir()
+    (tmp_path / "12" / "img").mkdir(parents=True)
     for n in ("a", "b"):
-        (tmp_path / "img" / f"{n}.jpg").write_bytes(b"x")
-    (tmp_path / "12-18.json").write_text(json.dumps({"santos": [
+        (tmp_path / "12" / "img" / f"{n}.jpg").write_bytes(b"x")
+    (tmp_path / "12" / "18.json").write_text(json.dumps({"santos": [
         {"nome": "A", "imagem": "img/a.jpg", "texto": "texto A", "padroeiro": "x"},
         {"nome": "B", "imagem": "img/b.jpg", "texto": "texto B"},
     ]}), encoding="utf-8")
