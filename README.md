@@ -6,7 +6,7 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
 
 - Os santos curados ficam em pastas por mês: `santos/MM/DD.json` (por exemplo `santos/12/18.json`), com as imagens do mês em `santos/MM/img/`.
 - `python bot.py` é o único ponto de entrada. Ele olha a data de hoje (fuso `America/Sao_Paulo`):
-  - se existir `santos/MM/DD.json`, envia "Bom dia!!! Hoje, DD/MM/AAAA, celebramos:" e, em seguida, uma foto por santo (a imagem local é enviada ao Telegram) com o texto na legenda e, quando houver, a linha "🙏 Padroeiro de: ...";
+  - se existir `santos/MM/DD.json`, envia "Bom dia. Hoje, DD/MM/AAAA, celebramos:" e, em seguida, uma foto por santo (a imagem local é enviada ao Telegram) com o texto na legenda e, quando houver, a linha "🙏 Padroeiro de: ...";
   - se não existir arquivo para o dia, usa a busca automática de `santo.py` (calendário litúrgico + fontes católicas) e envia uma única mensagem.
 - Se a legenda passar de 1024 caracteres (limite do Telegram), a foto vai só com a primeira linha e o texto completo segue em mensagem separada.
 - Se o envio de uma foto falhar, o texto daquele santo é enviado como mensagem comum e o bot continua. Se a abertura falhar, ou nenhum santo for enviado, o programa termina com erro e a Action fica vermelha.

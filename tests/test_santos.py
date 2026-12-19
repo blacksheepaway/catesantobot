@@ -71,7 +71,7 @@ def test_planejar_envio_curto_e_longo():
 
 def test_abertura():
     agora = datetime(2026, 12, 18, 7, 0)
-    assert bot.abertura("12-18", agora) == "Bom dia!!!\nHoje, 18/12/2026, celebramos:"
+    assert bot.abertura("12-18", agora) == "Bom dia.\nHoje, 18/12/2026, celebramos:"
 
 
 def test_dividir_texto():
