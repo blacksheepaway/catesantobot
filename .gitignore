@@ -6,3 +6,4 @@ cache_santos.json
 *.pyc
 .pytest_cache/
 estado.json
+envio.json

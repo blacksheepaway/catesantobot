@@ -1,9 +1,9 @@
 name: Enviar santo do dia
 
 on:
-  schedule:
-    # 10:00 UTC = 07:00 no horário de Brasília (UTC-3).
-    - cron: "0 10 * * *"
+  # O envio das 07:00 agora é feito pelo bot ligado (python bot.py --serve), que é mais
+  # confiável que o agendamento do GitHub. Este workflow ficou só como botão manual
+  # ("Run workflow"). Não reative o cron junto com o bot: o grupo receberia dois posts.
   workflow_dispatch:
 
 jobs:

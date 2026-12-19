@@ -17,7 +17,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, time as dtime, timedelta
 from pathlib import Path
 
 import httpx
@@ -128,6 +128,18 @@ class Telegram:
             )
         self._checar(resp)
 
+    def eh_admin(self, user_id: int) -> bool:
+        """True se o usuário é dono ou administrador do chat. Em erro, False (nega por padrão)."""
+        try:
+            resp = self.client.get(f"{self.base}/getChatMember",
+                                   params={"chat_id": self.chat_id, "user_id": user_id})
+            resp.raise_for_status()
+            dados = resp.json()
+            return bool(dados.get("ok")) and dados["result"].get("status") in ("creator", "administrator")
+        except Exception as exc:
+            log.warning("Não consegui checar se %s é admin: %s", user_id, exc)
+            return False
+
     def foto_url(self, url: str, caption: str) -> None:
         resp = self.client.post(
             f"{self.base}/sendPhoto",
@@ -210,7 +222,8 @@ def fluxo_automatico(tg: Telegram | None, agora: datetime, dry: bool) -> int:
 
 # ---------------------------------------------------------------- comando /santo
 
-COMANDOS = {"/santo", "/hoje"}
+COMANDOS = {"/santo", "/hoje", "/allsaints"}
+COMANDOS_ADMIN = {"/allsaints"}
 ESTADO_PATH = BASE_DIR / "estado.json"
 
 
@@ -282,6 +295,25 @@ def remetente_ignorado(msg: dict, ignorados: tuple[set[int], set[str]]) -> bool:
     return de.get("id") in ids or (de.get("username") or "").lower() in nomes
 
 
+def remetente_admin(tg: Telegram, msg: dict) -> bool:
+    """Admin do grupo? Admin anônimo chega com sender_chat igual ao próprio grupo."""
+    sc = msg.get("sender_chat") or {}
+    if sc and str(sc.get("id")) == str(tg.chat_id):
+        return True
+    uid = (msg.get("from") or {}).get("id")
+    return uid is not None and tg.eh_admin(uid)
+
+
+def enviar_todos(tg: Telegram, agora: datetime) -> int:
+    """Envia o dia completo (abertura + todos os santos), como o envio das 07:00.
+    Não mexe no rodízio do /santo."""
+    mm_dd = agora.strftime("%m-%d")
+    caminho = arquivo_do_dia(mm_dd)
+    if caminho:
+        return fluxo_curado(tg, caminho, mm_dd, agora, False)
+    return fluxo_automatico(tg, agora, False)
+
+
 def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
                   ignorados: tuple[set[int], set[str]] = (set(), set())) -> bool:
     """Processa um update do Telegram. True se respondeu a um comando válido
@@ -298,9 +330,87 @@ def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
     if remetente_ignorado(msg, ignorados):
         log.info("Comando de %s ignorado (lista IGNORAR_USUARIOS).", quem)
         return False
-    log.info("Comando %s de %s", msg.get("text", "").split()[0], quem)
-    responder_santo(tg, agora or datetime.now(TZ_BRASILIA))
+    cmd = parse_comando(msg.get("text"))
+    agora = agora or datetime.now(TZ_BRASILIA)
+    if cmd in COMANDOS_ADMIN:
+        if not remetente_admin(tg, msg):
+            log.info("%s de %s negado: não é admin.", cmd, quem)
+            tg.mensagem("Só administradores do grupo podem usar esse comando.")
+            return False
+        log.info("%s de %s (admin): enviando o dia completo.", cmd, quem)
+        enviar_todos(tg, agora)
+        return True
+    log.info("Comando %s de %s", cmd, quem)
+    responder_santo(tg, agora)
     return True
+
+
+# ---------------------------------------------------------------- envio diário (07:00)
+
+ENVIO_PATH = BASE_DIR / "envio.json"
+HORA_PADRAO = "07:00"
+JANELA_FIM = dtime(12, 0)  # depois disso, um dia perdido não é mais enviado (evita post fora de hora)
+
+
+def parse_horario(texto: str | None) -> dtime | None:
+    """'07:00' -> time(7, 0). 'off' desliga o envio diário (None). Valor inválido -> 07:00."""
+    t = (texto or HORA_PADRAO).strip().lower()
+    if t in ("off", "0", "nao", "não", "false", "no"):
+        return None
+    try:
+        h, m = t.split(":")
+        return dtime(int(h), int(m))
+    except ValueError:
+        log.warning("ENVIO_DIARIO inválido (%r); usando %s.", texto, HORA_PADRAO)
+        return parse_horario(HORA_PADRAO)
+
+
+def deve_enviar_agora(agora: datetime, horario: dtime | None, ultimo: str | None) -> bool:
+    """Já passou da hora, ainda dentro da janela, e o dia de hoje ainda não foi enviado."""
+    if horario is None:
+        return False
+    return ultimo != agora.date().isoformat() and horario <= agora.time() < JANELA_FIM
+
+
+def ler_envio(caminho: Path = ENVIO_PATH) -> dict:
+    try:
+        return json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def gravar_envio(dados: dict, caminho: Path = ENVIO_PATH) -> None:
+    caminho.write_text(json.dumps(dados), encoding="utf-8")
+
+
+def preparar_envio_diario(agora: datetime, horario: dtime | None, caminho: Path = ENVIO_PATH) -> None:
+    """Na primeira execução (sem envio.json) depois da hora, considera o dia de hoje
+    como resolvido: ligar o bot não deve disparar um post surpresa."""
+    if horario is not None and not caminho.exists() and agora.time() >= horario:
+        gravar_envio({"ultimo": agora.date().isoformat()}, caminho)
+        log.info("Primeira execução depois das %s: o de hoje não será enviado (use /allsaints).",
+                 horario.strftime("%H:%M"))
+
+
+def checar_envio_diario(tg: Telegram, agora: datetime, horario: dtime | None, tentativa: dict,
+                        caminho: Path = ENVIO_PATH) -> bool:
+    """Envia o dia completo uma vez por dia, a partir de `horario`. Em falha, tenta de novo em 10 min."""
+    if not deve_enviar_agora(agora, horario, ler_envio(caminho).get("ultimo")):
+        return False
+    if agora < tentativa.get("proxima", agora):
+        return False
+    try:
+        rc = enviar_todos(tg, agora)
+    except Exception:
+        log.exception("Falha no envio diário")
+        rc = 1
+    if rc == 0:
+        gravar_envio({"ultimo": agora.date().isoformat()}, caminho)
+        log.info("Envio diário concluído.")
+        return True
+    tentativa["proxima"] = agora + timedelta(minutes=10)
+    log.warning("Envio diário falhou; nova tentativa em 10 minutos.")
+    return False
 
 
 def servir(tg: Telegram) -> int:
@@ -311,9 +421,14 @@ def servir(tg: Telegram) -> int:
     ignorados = parse_ignorados(os.getenv("IGNORAR_USUARIOS"))
     if ignorados[0] or ignorados[1]:
         log.info("Ignorando %d usuário(s) da lista IGNORAR_USUARIOS.", len(ignorados[0]) + len(ignorados[1]))
+    horario = parse_horario(os.getenv("ENVIO_DIARIO"))
+    log.info("Envio diário: %s.", horario.strftime("%H:%M") + " (America/Sao_Paulo)" if horario else "desligado")
+    preparar_envio_diario(datetime.now(TZ_BRASILIA), horario)
+    tentativa: dict = {}
     log.info("Ouvindo /santo no chat %s. Ctrl+C para parar.", tg.chat_id)
     while True:
         try:
+            checar_envio_diario(tg, datetime.now(TZ_BRASILIA), horario, tentativa)
             params = {"timeout": 30, "allowed_updates": json.dumps(["message"])}
             if offset is not None:
                 params["offset"] = offset

@@ -204,3 +204,109 @@ def test_tratar_update_ignora_usuario_listado(monkeypatch):
     assert bot.tratar_update(tg, msg(123456789), ignorados=ign) is False
     assert bot.tratar_update(tg, msg(42), ignorados=ign) is True
     assert len(chamadas) == 1  # o ignorado não chamou responder_santo (não avança o rodízio)
+
+
+# ---------------------------------------------------------- /allsaints (só admins)
+
+class _TgAdmin:
+    chat_id = "-100"
+
+    def __init__(self, admins=()):
+        self.admins = set(admins)
+        self.respostas = []
+
+    def eh_admin(self, uid):
+        return uid in self.admins
+
+    def mensagem(self, texto):
+        self.respostas.append(texto)
+
+
+def _msg(uid, txt="/allsaints", **extra):
+    m = {"chat": {"id": -100}, "text": txt, "from": {"id": uid, "first_name": "X"}}
+    m.update(extra)
+    return {"message": m}
+
+
+def test_allsaints_so_admin(monkeypatch):
+    tg = _TgAdmin(admins={7})
+    chamadas = []
+    monkeypatch.setattr(bot, "enviar_todos", lambda tg_, agora: chamadas.append(1) or 0)
+    assert bot.tratar_update(tg, _msg(7)) is True          # admin
+    assert bot.tratar_update(tg, _msg(8)) is False         # não admin
+    assert len(chamadas) == 1
+    assert tg.respostas == ["Só administradores do grupo podem usar esse comando."]
+    # admin anônimo: chega como o próprio grupo
+    anon = _msg(1087968824, sender_chat={"id": -100})
+    assert bot.tratar_update(tg, anon) is True
+    # sender_chat de OUTRO canal não vale
+    assert bot.tratar_update(tg, _msg(9, sender_chat={"id": -555})) is False
+    assert len(chamadas) == 2
+
+
+def test_allsaints_nao_mexe_no_rodizio_e_ignorado_continua_ignorado(monkeypatch):
+    tg = _TgAdmin(admins={5075208275})
+    chamadas = []
+    monkeypatch.setattr(bot, "enviar_todos", lambda tg_, agora: chamadas.append(1) or 0)
+    monkeypatch.setattr(bot, "responder_santo", lambda *a, **k: chamadas.append("rodizio"))
+    ign = bot.parse_ignorados("5075208275")
+    assert bot.tratar_update(tg, _msg(5075208275), ignorados=ign) is False  # lista de ignorados vence
+    assert bot.tratar_update(tg, _msg(5075208275), ignorados=(set(), set())) is True
+    assert chamadas == [1]  # só o envio do dia; /santo (rodízio) não foi chamado
+
+
+def test_santo_continua_aberto_a_todos(monkeypatch):
+    tg = _TgAdmin(admins=set())
+    chamadas = []
+    monkeypatch.setattr(bot, "responder_santo", lambda tg_, agora: chamadas.append(1))
+    assert bot.tratar_update(tg, _msg(8, "/santo")) is True
+    assert len(chamadas) == 1
+
+
+# ---------------------------------------------------------- envio diário 07:00
+
+def test_parse_horario():
+    from datetime import time
+    assert bot.parse_horario(None) == time(7, 0)
+    assert bot.parse_horario("08:30") == time(8, 30)
+    assert bot.parse_horario("OFF") is None
+    assert bot.parse_horario("lixo") == time(7, 0)
+
+
+def test_deve_enviar_agora():
+    from datetime import time
+    h = time(7, 0)
+    d = lambda hh, mm=0: datetime(2026, 12, 19, hh, mm)
+    assert not bot.deve_enviar_agora(d(6, 59), h, None)        # cedo
+    assert bot.deve_enviar_agora(d(7, 0), h, None)             # na hora
+    assert bot.deve_enviar_agora(d(9, 30), h, "2026-12-18")    # atrasado, ontem foi o último
+    assert not bot.deve_enviar_agora(d(9, 30), h, "2026-12-19")  # já enviado hoje
+    assert not bot.deve_enviar_agora(d(12, 0), h, None)        # fora da janela
+    assert not bot.deve_enviar_agora(d(8), None, None)         # desligado
+
+
+def test_primeira_execucao_nao_dispara_post_surpresa(tmp_path):
+    from datetime import time
+    p = tmp_path / "envio.json"
+    bot.preparar_envio_diario(datetime(2026, 12, 19, 9, 0), time(7, 0), p)   # depois da hora
+    assert bot.ler_envio(p) == {"ultimo": "2026-12-19"}
+    p2 = tmp_path / "envio2.json"
+    bot.preparar_envio_diario(datetime(2026, 12, 19, 5, 0), time(7, 0), p2)  # antes da hora: nada
+    assert not p2.exists()
+
+
+def test_checar_envio_diario_uma_vez_e_retenta_em_falha(tmp_path, monkeypatch):
+    from datetime import time, timedelta
+    p = tmp_path / "envio.json"
+    tg = _TgAdmin()
+    resultados = iter([1, 0])  # primeira tentativa falha, segunda dá certo
+    chamadas = []
+    monkeypatch.setattr(bot, "enviar_todos", lambda tg_, agora: chamadas.append(agora) or next(resultados))
+    t0, tentativa = datetime(2026, 12, 19, 7, 0), {}
+    assert bot.checar_envio_diario(tg, t0, time(7, 0), tentativa, p) is False        # falhou
+    assert bot.checar_envio_diario(tg, t0 + timedelta(minutes=5), time(7, 0), tentativa, p) is False  # espera
+    assert len(chamadas) == 1
+    assert bot.checar_envio_diario(tg, t0 + timedelta(minutes=11), time(7, 0), tentativa, p) is True  # deu certo
+    assert bot.ler_envio(p) == {"ultimo": "2026-12-19"}
+    assert bot.checar_envio_diario(tg, t0 + timedelta(minutes=12), time(7, 0), tentativa, p) is False  # não repete
+    assert len(chamadas) == 2

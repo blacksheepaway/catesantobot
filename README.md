@@ -49,17 +49,31 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
 `python bot.py --serve` deixa o bot ligado e escutando o grupo (`GRUPO_CHAT_ID`). Quando alguém manda `/santo` (ou `/hoje`), ele responde com **um** santo do dia, e a cada novo `/santo` vem o próximo da lista, em rodízio. Os santos já estão prontos nos arquivos `santos/MM/DD.json`, então a resposta é imediata. Mensagens de outros chats são ignoradas.
 
 - O rodízio é guardado em `estado.json` (ignorado pelo git) e recomeça a cada dia.
-- Precisa de uma máquina ligada o tempo todo (o GitHub Actions não serve para isso). O envio das 07:00 continua independente, pelo Actions.
+- Precisa de uma máquina ligada o tempo todo (o GitHub Actions não serve para isso).
 - Para o bot **ignorar** certas pessoas, coloque no `.env`: `IGNORAR_USUARIOS=123456789,@fulano` (IDs numéricos são o jeito estável; @usernames podem mudar). Quem está na lista não recebe resposta e não gasta a vez no rodízio. O ID aparece no log (`catesanto logs`) quando a pessoa manda um comando.
 - Se o bot não responde no grupo, confira no @BotFather se o bot pode entrar em grupos. Comandos funcionam mesmo com o modo de privacidade ligado.
 
-## Envio automático pelo GitHub
+### Envio diário às 07:00
+
+Com o bot ligado (`--serve`), ele mesmo envia o dia completo (abertura + todos os santos) todo dia às **07:00 de Brasília**. Isso substitui o agendamento do GitHub, que não chegou a disparar e não tem garantia de horário.
+
+- Para mudar a hora, ou desligar, coloque no `.env`: `ENVIO_DIARIO=08:30` ou `ENVIO_DIARIO=off`.
+- O dia enviado fica registrado em `envio.json` (ignorado pelo git): reiniciar o bot no mesmo dia não reenvia.
+- Se o bot estiver desligado às 07:00 e voltar até 12:00, envia o atrasado. Depois do meio-dia, não envia.
+- Ao ligar o bot pela primeira vez depois das 07:00, ele **não** dispara o post de hoje (para não surpreender o grupo); use `/allsaints`.
+- Se o envio falhar, tenta de novo em 10 minutos.
+
+### Comando `/allsaints` (só administradores)
+
+`/allsaints` envia agora o dia completo, como o das 07:00 (abertura + todos os santos). Só funciona para **administradores do grupo** (donos, admins e admins anônimos). Quem não é admin recebe um aviso e nada é enviado. Não mexe no rodízio do `/santo`. Para aparecer no menu de comandos, cadastre `allsaints` e `santo` em @BotFather → `/setcommands`.
+
+## Envio manual pelo GitHub
 
 1. Envie o projeto para um repositório GitHub. Não envie o arquivo `.env`.
 2. Em **Settings → Secrets and variables → Actions**, crie os Repository secrets `BOT_TOKEN` e `GRUPO_CHAT_ID` (ID numérico do grupo).
-3. Na aba **Actions**, habilite os workflows e use **Run workflow** em **Enviar santo do dia** para um teste manual.
+3. Na aba **Actions**, habilite os workflows e use **Run workflow** em **Enviar santo do dia** quando quiser enviar o dia à mão.
 
-O agendamento é às 10:00 UTC (07:00 em Brasília); o GitHub pode atrasar alguns minutos.
+Não há mais agendamento nesse workflow; o envio diário é do bot ligado (veja acima).
 
 ## Observações
 
