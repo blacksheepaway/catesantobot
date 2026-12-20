@@ -310,3 +310,115 @@ def test_checar_envio_diario_uma_vez_e_retenta_em_falha(tmp_path, monkeypatch):
     assert bot.ler_envio(p) == {"ultimo": "2026-12-19"}
     assert bot.checar_envio_diario(tg, t0 + timedelta(minutes=12), time(7, 0), tentativa, p) is False  # não repete
     assert len(chamadas) == 2
+
+
+# ---------------------------------------------------------- Angelus / Regina Caeli
+
+def test_pascoa_datas_conhecidas():
+    import oracoes
+    from datetime import date
+    esperado = {2024: date(2024, 3, 31), 2025: date(2025, 4, 20), 2026: date(2026, 4, 5),
+                2027: date(2027, 3, 28), 2028: date(2028, 4, 16), 2038: date(2038, 4, 25)}
+    for ano, d in esperado.items():
+        assert oracoes.pascoa(ano) == d, ano
+
+
+def test_regina_caeli_so_de_pascoa_a_pentecostes():
+    import oracoes
+    from datetime import date
+    # 2027: Páscoa 28/03, Pentecostes 16/05
+    assert not oracoes.tempo_pascal(date(2027, 3, 27))   # sábado santo
+    assert oracoes.tempo_pascal(date(2027, 3, 28))       # Páscoa
+    assert oracoes.tempo_pascal(date(2027, 5, 16))       # Pentecostes (inclusive)
+    assert not oracoes.tempo_pascal(date(2027, 5, 17))
+    assert not oracoes.tempo_pascal(date(2026, 12, 20))
+
+
+def test_oracao_titulo_hora_e_tamanho():
+    import oracoes
+    from datetime import date, time
+    nome, texto = oracoes.montar_oracao(date(2026, 12, 20), time(12, 0))
+    assert nome == "Angelus"
+    assert texto.startswith("Saudação do Anjo à Virgem Maria\nAngelus — 12:00\n")
+    assert "℣. O Anjo do Senhor anunciou a Maria." in texto and "℟. E ela concebeu" in texto
+    assert texto.endswith("Glória ao Pai (3 vezes)")
+    assert "06:00" in oracoes.montar_oracao(date(2026, 12, 20), time(6, 0))[1]
+    nome, texto = oracoes.montar_oracao(date(2027, 4, 1), time(18, 0))
+    assert nome == "Regina Caeli" and texto.startswith("Rainha do Céu\nRegina Caeli — 18:00\n")
+    for d in (date(2026, 12, 20), date(2027, 4, 1)):
+        assert len(oracoes.montar_oracao(d, time(12, 0))[1]) <= bot.CAPTION_LIMIT
+
+
+def test_imagem_do_angelus_existe_e_e_leve():
+    assert bot.ANGELUS_IMG.is_file()
+    assert bot.ANGELUS_IMG.stat().st_size <= 800 * 1024
+
+
+def test_parse_horarios():
+    from datetime import time
+    assert bot.parse_horarios(None) == [time(6), time(12), time(18)]
+    assert bot.parse_horarios("18:00, 07:30,18:00") == [time(7, 30), time(18)]
+    assert bot.parse_horarios("off") == []
+    assert bot.parse_horarios("lixo,12:00") == [time(12)]
+
+
+def test_angelus_devido_janela_de_30_min():
+    from datetime import time
+    h = time(12)
+    d = lambda hh, mm=0: datetime(2026, 12, 20, hh, mm, tzinfo=bot.TZ_BRASILIA)
+    assert not bot.angelus_devido(d(11, 59), h, {})
+    assert bot.angelus_devido(d(12, 0), h, {})
+    assert bot.angelus_devido(d(12, 29), h, {})
+    assert not bot.angelus_devido(d(12, 30), h, {})                    # passou da tolerância
+    assert not bot.angelus_devido(d(12, 5), h, {"12:00": "2026-12-20"})  # já enviado hoje
+    assert bot.angelus_devido(d(12, 5), h, {"12:00": "2026-12-19"})    # ontem não conta
+
+
+def test_angelus_uma_vez_cada_horario_retenta_e_nao_apaga_o_envio_diario(tmp_path):
+    from datetime import time, timedelta
+    p = tmp_path / "envio.json"
+    bot.gravar_envio({"ultimo": "2026-12-20"}, p)
+    fotos, falhar = [], [True]
+
+    class Tg:
+        def foto_arquivo(self, caminho, caption):
+            if falhar[0]:
+                falhar[0] = False
+                raise RuntimeError("rede")
+            fotos.append(caption)
+
+    hs = [time(6), time(12), time(18)]
+    t0, tent = datetime(2026, 12, 20, 12, 0, tzinfo=bot.TZ_BRASILIA), {}
+    assert bot.checar_angelus(Tg(), t0, hs, tent, p) == 0                       # falhou
+    assert bot.checar_angelus(Tg(), t0 + timedelta(minutes=5), hs, tent, p) == 0  # espera
+    assert bot.checar_angelus(Tg(), t0 + timedelta(minutes=11), hs, tent, p) == 1  # deu certo
+    assert bot.checar_angelus(Tg(), t0 + timedelta(minutes=12), hs, tent, p) == 0  # não repete
+    assert len(fotos) == 1 and "Angelus — 12:00" in fotos[0]
+    dados = bot.ler_envio(p)
+    assert dados["angelus"] == {"12:00": "2026-12-20"} and dados["ultimo"] == "2026-12-20"
+    assert bot.checar_angelus(Tg(), t0.replace(hour=18), hs, tent, p) == 1      # outro horário, outra vez
+    assert len(fotos) == 2
+
+
+def test_preparar_angelus_nao_dispara_oracao_fora_de_hora(tmp_path):
+    from datetime import time
+    p = tmp_path / "envio.json"
+    hs = [time(6), time(12), time(18)]
+    bot.preparar_angelus(datetime(2026, 12, 20, 13, 0, tzinfo=bot.TZ_BRASILIA), hs, p)
+    assert bot.ler_envio(p)["angelus"] == {"06:00": "2026-12-20", "12:00": "2026-12-20"}
+    # já existe registro: um reinício às 12:10 ainda pode recuperar um horário perdido
+    bot.gravar_envio({"angelus": {}}, p)
+    bot.preparar_angelus(datetime(2026, 12, 20, 12, 10, tzinfo=bot.TZ_BRASILIA), hs, p)
+    assert bot.ler_envio(p)["angelus"] == {}
+
+
+def test_comando_angelus_so_admin(monkeypatch):
+    tg = _TgAdmin(admins={7})
+    chamadas = []
+    monkeypatch.setattr(bot, "enviar_angelus", lambda tg_, agora, h: chamadas.append(h) or 0)
+    monkeypatch.setattr(bot, "enviar_todos", lambda *a: chamadas.append("dia") or 0)
+    assert bot.tratar_update(tg, _msg(7, "/angelus")) is True
+    assert bot.tratar_update(tg, _msg(8, "/angelus")) is False
+    assert bot.tratar_update(tg, _msg(1087968824, "/angelus@CatesantoBot", sender_chat={"id": -100})) is True
+    assert len(chamadas) == 2 and "dia" not in chamadas
+    assert tg.respostas == ["Só administradores do grupo podem usar esse comando."]

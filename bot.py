@@ -23,6 +23,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
+from oracoes import montar_oracao
 from santo import TZ_BRASILIA, buscar_santo_automatico, montar_legenda
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -222,8 +223,8 @@ def fluxo_automatico(tg: Telegram | None, agora: datetime, dry: bool) -> int:
 
 # ---------------------------------------------------------------- comando /santo
 
-COMANDOS = {"/santo", "/hoje", "/allsaints"}
-COMANDOS_ADMIN = {"/allsaints"}
+COMANDOS = {"/santo", "/hoje", "/allsaints", "/angelus"}
+COMANDOS_ADMIN = {"/allsaints", "/angelus"}
 ESTADO_PATH = BASE_DIR / "estado.json"
 
 
@@ -337,6 +338,10 @@ def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
             log.info("%s de %s negado: não é admin.", cmd, quem)
             tg.mensagem("Só administradores do grupo podem usar esse comando.")
             return False
+        if cmd == "/angelus":
+            log.info("%s de %s (admin): enviando a oração agora.", cmd, quem)
+            enviar_angelus(tg, agora, agora.time().replace(second=0, microsecond=0))
+            return True
         log.info("%s de %s (admin): enviando o dia completo.", cmd, quem)
         enviar_todos(tg, agora)
         return True
@@ -380,7 +385,8 @@ def ler_envio(caminho: Path = ENVIO_PATH) -> dict:
 
 
 def gravar_envio(dados: dict, caminho: Path = ENVIO_PATH) -> None:
-    caminho.write_text(json.dumps(dados), encoding="utf-8")
+    """Atualiza o arquivo sem apagar as outras chaves (saints e Angelus dividem o envio.json)."""
+    caminho.write_text(json.dumps({**ler_envio(caminho), **dados}), encoding="utf-8")
 
 
 def preparar_envio_diario(agora: datetime, horario: dtime | None, caminho: Path = ENVIO_PATH) -> None:
@@ -413,6 +419,85 @@ def checar_envio_diario(tg: Telegram, agora: datetime, horario: dtime | None, te
     return False
 
 
+# ---------------------------------------------------------------- Angelus (06:00, 12:00, 18:00)
+
+ANGELUS_IMG = BASE_DIR / "angelus" / "angelus.jpg"
+ANGELUS_PADRAO = "06:00,12:00,18:00"
+ANGELUS_ATRASO = timedelta(minutes=30)  # um horário perdido ainda é enviado até 30 min depois
+
+
+def parse_horarios(texto: str | None) -> list[dtime]:
+    """06:00,12:00,18:00 -> [time...]. off desliga (lista vazia). Entradas inválidas são puladas."""
+    t = (texto or ANGELUS_PADRAO).strip().lower()
+    if t in ("off", "0", "nao", "não", "false", "no"):
+        return []
+    horarios = set()
+    for parte in t.split(","):
+        try:
+            h, m = parte.strip().split(":")
+            horarios.add(dtime(int(h), int(m)))
+        except ValueError:
+            log.warning("ANGELUS: horário inválido %r ignorado.", parte)
+    return sorted(horarios)
+
+
+def angelus_devido(agora: datetime, horario: dtime, enviados: dict) -> bool:
+    """Já passou da hora, ainda dentro dos 30 min de tolerância, e ainda não enviado hoje."""
+    inicio = datetime.combine(agora.date(), horario, tzinfo=agora.tzinfo)
+    chave = horario.strftime("%H:%M")
+    return enviados.get(chave) != agora.date().isoformat() and inicio <= agora < inicio + ANGELUS_ATRASO
+
+
+def preparar_angelus(agora: datetime, horarios: list[dtime], caminho: Path = ENVIO_PATH) -> None:
+    """Na primeira execução com o Angelus ligado, os horários de hoje que já passaram
+    contam como resolvidos: ligar ou atualizar o bot não deve disparar oração fora de hora."""
+    if not horarios or "angelus" in ler_envio(caminho):
+        return
+    passados = {h.strftime("%H:%M"): agora.date().isoformat() for h in horarios if h <= agora.time()}
+    gravar_envio({"angelus": passados}, caminho)
+    if passados:
+        log.info("Primeira execução do Angelus: %s de hoje já passou(aram) e não será(ão) enviado(s).",
+                 ", ".join(passados))
+
+
+def enviar_angelus(tg: Telegram, agora: datetime, horario: dtime, img: Path = ANGELUS_IMG) -> int:
+    """Foto da pintura de Millet com a oração na legenda. 0 se enviou."""
+    nome, texto = montar_oracao(agora.date(), horario)
+    if len(texto) > CAPTION_LIMIT:
+        log.error("Texto do %s tem %d caracteres (limite %d).", nome, len(texto), CAPTION_LIMIT)
+        return 1
+    tg.foto_arquivo(img, texto)
+    return 0
+
+
+def checar_angelus(tg: Telegram, agora: datetime, horarios: list[dtime], tentativa: dict,
+                   caminho: Path = ENVIO_PATH, img: Path = ANGELUS_IMG) -> int:
+    """Envia cada horário devido, uma vez por dia. Em falha, tenta de novo em 10 min (dentro da tolerância).
+    Devolve quantos foram enviados agora."""
+    enviados = ler_envio(caminho).get("angelus", {})
+    feitos = 0
+    for horario in horarios:
+        chave = horario.strftime("%H:%M")
+        if not angelus_devido(agora, horario, enviados):
+            continue
+        if agora < tentativa.get(chave, agora):
+            continue
+        try:
+            rc = enviar_angelus(tg, agora, horario, img)
+        except Exception:
+            log.exception("Falha no envio do Angelus das %s", chave)
+            rc = 1
+        if rc == 0:
+            enviados[chave] = agora.date().isoformat()
+            gravar_envio({"angelus": enviados}, caminho)
+            log.info("Angelus das %s enviado.", chave)
+            feitos += 1
+        else:
+            tentativa[chave] = agora + timedelta(minutes=10)
+            log.warning("Angelus das %s falhou; nova tentativa em 10 minutos.", chave)
+    return feitos
+
+
 def servir(tg: Telegram) -> int:
     """Long polling: fica ligado e responde /santo no grupo. Ctrl+C para sair."""
     tg.client.post(f"{tg.base}/deleteWebhook")  # getUpdates não funciona com webhook ativo
@@ -425,10 +510,16 @@ def servir(tg: Telegram) -> int:
     log.info("Envio diário: %s.", horario.strftime("%H:%M") + " (America/Sao_Paulo)" if horario else "desligado")
     preparar_envio_diario(datetime.now(TZ_BRASILIA), horario)
     tentativa: dict = {}
+    angelus = parse_horarios(os.getenv("ANGELUS"))
+    log.info("Angelus: %s.", ", ".join(h.strftime("%H:%M") for h in angelus) or "desligado")
+    preparar_angelus(datetime.now(TZ_BRASILIA), angelus)
+    tentativa_angelus: dict = {}
     log.info("Ouvindo /santo no chat %s. Ctrl+C para parar.", tg.chat_id)
     while True:
         try:
-            checar_envio_diario(tg, datetime.now(TZ_BRASILIA), horario, tentativa)
+            agora = datetime.now(TZ_BRASILIA)
+            checar_envio_diario(tg, agora, horario, tentativa)
+            checar_angelus(tg, agora, angelus, tentativa_angelus)
             params = {"timeout": 30, "allowed_updates": json.dumps(["message"])}
             if offset is not None:
                 params["offset"] = offset

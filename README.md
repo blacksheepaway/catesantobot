@@ -67,6 +67,20 @@ Com o bot ligado (`--serve`), ele mesmo envia o dia completo (abertura + todos o
 
 `/allsaints` envia agora o dia completo, como o das 07:00 (abertura + todos os santos). Só funciona para **administradores do grupo** (donos, admins e admins anônimos). Quem não é admin recebe um aviso e nada é enviado. Não mexe no rodízio do `/santo`. Para aparecer no menu de comandos, cadastre `allsaints` e `santo` em @BotFather → `/setcommands`.
 
+### Angelus às 06:00, 12:00 e 18:00
+
+Com o bot ligado (`--serve`), ele também posta a oração do Angelus três vezes por dia (06:00, 12:00 e 18:00, horário de Brasília): uma foto da pintura *O Angelus*, de Millet (domínio público, arquivo em `angelus/angelus.jpg`), com a oração na legenda. O texto é o mesmo nos três horários; só o horário no título muda. Do Domingo de Páscoa ao Domingo de Pentecostes, o bot troca sozinho para o **Regina Caeli** (a data da Páscoa é calculada a cada ano). Os textos ficam em `oracoes.py`.
+
+- Para mudar os horários ou desligar, coloque no `.env`: `ANGELUS=07:00,12:00,19:00` ou `ANGELUS=off`.
+- Cada horário é enviado uma vez por dia (registro em `envio.json`); reiniciar o bot não reenvia.
+- Se o bot estiver desligado na hora e voltar em até 30 minutos, envia o atrasado; depois disso, pula.
+- Ao ligar o bot pela primeira vez, os horários de hoje que já passaram não são enviados.
+- Se o envio falhar, tenta de novo em 10 minutos (dentro dos 30 minutos).
+
+### Comando `/angelus` (só administradores)
+
+`/angelus` envia a oração agora, com o horário atual no título. Só funciona para administradores do grupo; os outros recebem um aviso. Não atrapalha os envios agendados. Cadastre `angelus` em @BotFather → `/setcommands` para aparecer no menu.
+
 ## Envio manual pelo GitHub
 
 1. Envie o projeto para um repositório GitHub. Não envie o arquivo `.env`.
