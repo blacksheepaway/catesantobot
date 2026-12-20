@@ -378,14 +378,19 @@ def test_angelus_uma_vez_cada_horario_retenta_e_nao_apaga_o_envio_diario(tmp_pat
     from datetime import time, timedelta
     p = tmp_path / "envio.json"
     bot.gravar_envio({"ultimo": "2026-12-20"}, p)
-    fotos, falhar = [], [True]
+    fotos, falhar = [], [2]  # foto e texto de reserva falham na 1ª tentativa
 
     class Tg:
-        def foto_arquivo(self, caminho, caption):
+        def foto_do_repo(self, caminho, caption):
             if falhar[0]:
-                falhar[0] = False
+                falhar[0] -= 1
                 raise RuntimeError("rede")
             fotos.append(caption)
+
+        def mensagem(self, texto):
+            if falhar[0]:
+                falhar[0] -= 1
+                raise RuntimeError("rede")
 
     hs = [time(6), time(12), time(18)]
     t0, tent = datetime(2026, 12, 20, 12, 0, tzinfo=bot.TZ_BRASILIA), {}
@@ -422,3 +427,39 @@ def test_comando_angelus_so_admin(monkeypatch):
     assert bot.tratar_update(tg, _msg(1087968824, "/angelus@CatesantoBot", sender_chat={"id": -100})) is True
     assert len(chamadas) == 2 and "dia" not in chamadas
     assert tg.respostas == ["Só administradores do grupo podem usar esse comando."]
+
+
+def test_foto_do_repo_usa_url_e_cai_para_upload(monkeypatch):
+    monkeypatch.delenv("TELEGRAM_API", raising=False)
+    tg = bot.Telegram("1:X", "-100")
+    chamadas = []
+    monkeypatch.setattr(tg, "foto_url", lambda url, cap: chamadas.append(("url", url)))
+    monkeypatch.setattr(tg, "foto_arquivo", lambda p, cap: chamadas.append(("arquivo", Path(p).name)))
+    tg.foto_do_repo(bot.ANGELUS_IMG, "x")
+    assert chamadas == [("url", bot.RAW_BASE + "/angelus/angelus.jpg")]
+    # URL falha -> envia o arquivo local
+    def falha(url, cap):
+        raise RuntimeError("telegram não conseguiu baixar")
+    chamadas.clear()
+    monkeypatch.setattr(tg, "foto_url", falha)
+    tg.foto_do_repo(bot.ANGELUS_IMG, "x")
+    assert chamadas == [("arquivo", "angelus.jpg")]
+    # arquivo fora do repositório: só upload
+    chamadas.clear()
+    tg.foto_do_repo(Path("/etc/hostname"), "x")
+    assert chamadas == [("arquivo", "hostname")]
+
+
+def test_angelus_manda_so_o_texto_se_a_foto_falha(monkeypatch):
+    from datetime import time
+    textos = []
+
+    class Tg:
+        def foto_do_repo(self, caminho, caption):
+            raise RuntimeError("timeout")
+
+        def mensagem(self, texto):
+            textos.append(texto)
+
+    rc = bot.enviar_angelus(Tg(), datetime(2026, 12, 20, 12, 0, tzinfo=bot.TZ_BRASILIA), time(12, 0))
+    assert rc == 0 and len(textos) == 1 and textos[0].startswith("Saudação do Anjo à Virgem Maria")

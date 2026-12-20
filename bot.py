@@ -20,6 +20,8 @@ import time
 from datetime import datetime, time as dtime, timedelta
 from pathlib import Path
 
+from urllib.parse import quote
+
 import httpx
 from dotenv import load_dotenv
 
@@ -31,6 +33,8 @@ SANTOS_DIR = BASE_DIR / "santos"
 CAPTION_LIMIT = 1024
 TEXT_LIMIT = 4096
 PAUSA = 0.5
+# Fotos do repositório público: o Telegram baixa direto do GitHub, sem upload da máquina do bot.
+RAW_BASE = os.getenv("REPO_RAW_URL", "https://raw.githubusercontent.com/ramosdm1/catesantobot/main").rstrip("/")
 
 log = logging.getLogger("catesantobot")
 
@@ -129,6 +133,21 @@ class Telegram:
             )
         self._checar(resp)
 
+    def foto_do_repo(self, caminho: Path, caption: str) -> None:
+        """Foto que mora no repositório: pede ao Telegram que baixe do GitHub (rápido, não depende do
+        upload da máquina do bot). Se isso falhar, envia o arquivo local."""
+        try:
+            rel = Path(caminho).resolve().relative_to(BASE_DIR).as_posix()
+        except ValueError:
+            rel = None
+        if rel and not os.getenv("TELEGRAM_API"):
+            try:
+                self.foto_url(f"{RAW_BASE}/{quote(rel)}", caption)
+                return
+            except Exception as exc:
+                log.warning("Envio da foto por URL falhou (%s); enviando o arquivo.", exc)
+        self.foto_arquivo(caminho, caption)
+
     def eh_admin(self, user_id: int) -> bool:
         """True se o usuário é dono ou administrador do chat. Em erro, False (nega por padrão)."""
         try:
@@ -157,7 +176,7 @@ def enviar_santo(tg: Telegram, caminho_img: Path | None, url_img: str | None, te
     caption, extra = planejar_envio(texto)
     try:
         if caminho_img is not None:
-            tg.foto_arquivo(caminho_img, caption)
+            tg.foto_do_repo(caminho_img, caption)
         elif url_img:
             tg.foto_url(url_img, caption)
         else:
@@ -466,7 +485,11 @@ def enviar_angelus(tg: Telegram, agora: datetime, horario: dtime, img: Path = AN
     if len(texto) > CAPTION_LIMIT:
         log.error("Texto do %s tem %d caracteres (limite %d).", nome, len(texto), CAPTION_LIMIT)
         return 1
-    tg.foto_arquivo(img, texto)
+    try:
+        tg.foto_do_repo(img, texto)
+    except Exception as exc:
+        log.warning("Foto do Angelus falhou (%s); enviando só o texto.", exc)
+        tg.mensagem(texto)  # a oração vale mais que a pintura
     return 0
 
 
