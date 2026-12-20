@@ -16,7 +16,22 @@ import bot  # noqa: E402
 SANTOS = ROOT / "santos"
 NOME_ARQ = re.compile(r"^(0[1-9]|[12]\d|3[01])\.json$")
 MESES = re.compile(r"^(0[1-9]|1[0-2])$")
-LIMITE_FOTO = 800 * 1024  # mantém o repositório pequeno (o Telegram reduz as fotos de qualquer forma)
+LIMITE_FOTO = 200 * 1024  # mantém o repositório pequeno (o Telegram reduz as fotos de qualquer forma)
+LADO_MAX_FOTO = 800
+
+
+
+def _dim_jpeg(caminho: Path) -> tuple[int, int]:
+    import struct
+    d = caminho.read_bytes()
+    i = 2
+    while i < len(d):
+        m, n = d[i + 1], struct.unpack(">H", d[i + 2:i + 4])[0]
+        if 0xC0 <= m <= 0xCF and m not in (0xC4, 0xC8, 0xCC):
+            alt, larg = struct.unpack(">HH", d[i + 5:i + 9])
+            return larg, alt
+        i += 2 + n
+    raise AssertionError("sem SOF")
 
 
 def _arquivos():
@@ -44,7 +59,8 @@ def test_dados_reais_validos():
             assert img.is_file(), f"{arq.parent.name}/{arq.name}: imagem ausente {s['imagem']}"
             assert img.stat().st_size <= LIMITE_FOTO, (
                 f"{img.name} tem {img.stat().st_size // 1024} KB (limite {LIMITE_FOTO // 1024} KB): "
-                "reduza para 1280 px, qualidade 85")
+                "reduza para 800 px, qualidade 80")
+            assert max(_dim_jpeg(img)) <= LADO_MAX_FOTO, f"{img.name}: lado maior que {LADO_MAX_FOTO} px"
             cap = bot.montar_caption(s)
             caption, extra = bot.planejar_envio(cap)
             assert len(caption) <= bot.CAPTION_LIMIT
@@ -245,13 +261,13 @@ def test_allsaints_so_admin(monkeypatch):
 
 
 def test_allsaints_nao_mexe_no_rodizio_e_ignorado_continua_ignorado(monkeypatch):
-    tg = _TgAdmin(admins={5075208275})
+    tg = _TgAdmin(admins={123456789})
     chamadas = []
     monkeypatch.setattr(bot, "enviar_todos", lambda tg_, agora: chamadas.append(1) or 0)
     monkeypatch.setattr(bot, "responder_santo", lambda *a, **k: chamadas.append("rodizio"))
-    ign = bot.parse_ignorados("5075208275")
-    assert bot.tratar_update(tg, _msg(5075208275), ignorados=ign) is False  # lista de ignorados vence
-    assert bot.tratar_update(tg, _msg(5075208275), ignorados=(set(), set())) is True
+    ign = bot.parse_ignorados("123456789")
+    assert bot.tratar_update(tg, _msg(123456789), ignorados=ign) is False  # lista de ignorados vence
+    assert bot.tratar_update(tg, _msg(123456789), ignorados=(set(), set())) is True
     assert chamadas == [1]  # só o envio do dia; /santo (rodízio) não foi chamado
 
 
@@ -351,7 +367,8 @@ def test_oracao_titulo_hora_e_tamanho():
 
 def test_imagem_do_angelus_existe_e_e_leve():
     assert bot.ANGELUS_IMG.is_file()
-    assert bot.ANGELUS_IMG.stat().st_size <= 800 * 1024
+    assert bot.ANGELUS_IMG.stat().st_size <= LIMITE_FOTO
+    assert max(_dim_jpeg(bot.ANGELUS_IMG)) <= LADO_MAX_FOTO
 
 
 def test_parse_horarios():

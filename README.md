@@ -31,7 +31,7 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
 ## Adicionar um novo dia
 
 1. Crie `santos/MM/DD.json` seguindo o formato acima (a pasta do mês é `01` a `12`).
-2. Coloque as imagens (.jpg) em `santos/MM/img/` e aponte para elas no campo `imagem`. Reduza cada foto para no máximo 1280 px de lado maior e qualidade 85 (`magick foto.jpg -resize "1280x1280>" -strip -quality 85 foto.jpg`); o teste recusa fotos acima de 800 KB para o repositório não crescer demais.
+2. Coloque as imagens (.jpg) em `santos/MM/img/` e aponte para elas no campo `imagem`. Reduza cada foto para no máximo 800 px de lado maior e qualidade 80 (`magick foto.jpg -resize "800x800>" -strip -quality 80 foto.jpg`); o teste recusa fotos acima de 200 KB ou de 800 px para o repositório não crescer demais.
 3. Valide: `python -m pytest -q` e `python bot.py --dry-run --date MM-DD`.
 
 ## Testar no computador
@@ -80,6 +80,46 @@ Com o bot ligado (`--serve`), ele também posta a oração do Angelus três veze
 ### Comando `/angelus` (só administradores)
 
 `/angelus` envia a oração agora, com o horário atual no título. Só funciona para administradores do grupo; os outros recebem um aviso. Não atrapalha os envios agendados. Cadastre `angelus` em @BotFather → `/setcommands` para aparecer no menu.
+
+## Novenas e jaculatórias
+
+Tudo sob demanda: o bot não posta novena nem jaculatória sozinho. Os comandos valem para qualquer pessoa do grupo (menos quem está em `IGNORAR_USUARIOS`).
+
+### `/novena`
+
+Cada novena guarda só a data da **festa**; o bot calcula os 9 dias (do 9º dia antes até o dia anterior à festa), então virada de mês e de ano funcionam, e as festas ligadas à Páscoa (Divina Misericórdia, Pentecostes, Santíssima Trindade, Corpus Christi, Sagrado Coração) se movem sozinhas a cada ano. O Menino Jesus de Praga é mensal (novena do dia 16 ao 24, festa no dia 25).
+
+- **Uma novena em andamento:** o bot envia direto.
+- **Várias (ou uma que começa amanhã):** o bot manda uma lista numerada (`1 - Novena de Natal (5º dia)`) com um botão por novena. Toque no botão ou **responda a lista com o número**. Depois que o bot reinicia, listas antigas expiram (ele avisa).
+- **Nenhuma:** diz qual é a próxima e quando começa.
+
+Cada dia chega em duas mensagens: o **cartão** (imagem com `Dia 5 de 9  ●●●●●○○○○`, o título do dia e a festa) e, em resposta a ele, a **oração completa do dia** (oração inicial, texto do dia, oração final e a prévia de amanhã). Nenhum texto é cortado; só é dividido em mais de uma mensagem se passar do limite de 4096 caracteres do Telegram.
+
+Os dados ficam em `novenas/<id>.json`, com a imagem em `novenas/img/<id>.jpg`:
+
+```json
+{
+  "nome": "Novena de Natal",
+  "festa": "12-25",
+  "abertura": "oração inicial (opcional)",
+  "encerramento": "oração final (opcional)",
+  "dias": [{"titulo": "A espera do Messias", "texto": "..."}],
+  "fonte": "https://...",
+  "traducao": false
+}
+```
+
+`festa` aceita `MM-DD`, `pascoa+N` (dias depois da Páscoa), `mensal:D`, `2dom-out`, `cristo-rei` e `sagrada-familia`. Para incluir uma novena nova: crie o JSON (9 dias), a imagem JPEG (até 800 px e 200 KB) com o mesmo nome e rode `python -m pytest -q`.
+
+### `/jaculatoria` e `/jaculatorias`
+
+- `/jaculatoria` sorteia uma jaculatória, com uma imagem do tema dela. As últimas 20 não se repetem.
+- `/jaculatoria <palavras>` busca (sem diferenciar acentos nem maiúsculas): uma só resposta vem direto; várias viram uma lista numerada com botões, e dá para responder com o número.
+- `/jaculatorias` mostra os temas em botões; cada toque sorteia uma jaculatória daquele tema (duas imagens por tema, sorteadas).
+
+Os textos ficam em `jaculatorias/jaculatorias.json` e as imagens em `jaculatorias/img/`. As últimas sorteadas ficam em `recentes.json` (ignorado pelo git).
+
+Cadastre no @BotFather → `/setcommands` para aparecerem no menu: `novena`, `jaculatoria` e `jaculatorias`.
 
 ## Envio manual pelo GitHub
 

@@ -1,0 +1,46 @@
+{
+ "nome": "Nossa Senhora de Lourdes",
+ "festa": "02-11",
+ "abertura": "Em nome do Pai, do Filho e do Espírito Santo. Amém.\n\nRezar o Credo\n\nOração inicial\nOh! Maria, Mãe de Deus e nossa Mãe, aparecendo 18 vezes na gruta de Massabielle, vieste lembrar aos homens as palavras de salvação que teu Filho nos deixou no Evangelho.\nCelebrando a visita que fizeste à humilde Santa Bernadete, nós aqui também viemos para acolher tua mensagem e, por tua intercessão materna, conseguir as graças que desejamos alcançar de Deus, nosso Pai. Amém!\n\nRezar um Pai-nosso, uma Ave-Maria e um Glória\n\nA oração do dia correspondente e a oração final.",
+ "encerramento": "Oh! boa e santa Mãe, à semelhança de tua humilde filha Santa Bernadete, queremos dizer-te como nossa alma se sente feliz em tua presença.\nComo é grande nossa alegria de poder viver estes momentos, sob o teu olhar cheio de misericórdia por nós.\nTu te dignaste descer até a nossa terra, e aparecer a uma pobre criança. Tu, a Rainha do céu e da terra, quiseste te servir do que havia de mais pequeno neste mundo.\nAlcança-nos de Deus as graças que te pedimos, e faze que, amando de coração a teu Filho e servindo aos pobres e doente, com alegria, possamos um dia contemplar no céu a beleza do teu rosto. Amém!",
+ "dias": [
+  {
+   "titulo": "Primeiro Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, vieste fortalecer a fé de teus filhos.\nNós te pedimos que nos ajudes a conservar sempre acesa, no meio deste mundo, a chama da fé que, um dia, recebemos no batismo. Amém!"
+  },
+  {
+   "titulo": "Segundo Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, lhe indicaste que fosse beber na fonte da gruta.\nJesus Cristo é a fonte de água viva, e quem bebe dessa fonte não terá mais sede.\nConcede-nos sempre acolher com fé e pôr em prática as palavras do Evangelho. Amém!"
+  },
+  {
+   "titulo": "Terceiro Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, pediste uma capela que fosse sinal da presença de Deus.\nAlcança-nos que, em meio às ocupações de cada dia, reservemos sempre um tempo e um espaço para o nosso Deus. Amém!"
+  },
+  {
+   "titulo": "Quarto Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, quiseste que o povo fosse à gruta em peregrinação.\nNós te pedimos que caminhes conosco, para que a tua companhia nos ajude a crescer constantemente no conhecimento e na prática da fé cristã. Amém!"
+  },
+  {
+   "titulo": "Quinto Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, a conduziste pelo caminho da pobreza e do sofrimento, até as alturas da santidade.\nAlcança-nos o desprendimento das coisas materiais e a resignação cristã nos sofrimentos. Amém!"
+  },
+  {
+   "titulo": "Sexto Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, renovaste o apelo do Evangelho à oração incessante.\nNós te pedimos a graça de ser pessoas de oração e que em nossas preces, intercedamos também pelos irmãos, principalmente pelos pecadores, pelos pobres e pelos doentes. Amém!"
+  },
+  {
+   "titulo": "Sétimo Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, recordaste a necessidade da conversão e da penitência.\nNós te pedimos a força para saber renunciar ao comodismo, e que nos sintamos alegres em servir aos irmãos. Amém!"
+  },
+  {
+   "titulo": "Oitavo Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, manifestaste as maravilhas que Deus operou em ti, preservando tua alma de todo o pecado, e adornando teu coração da plenitude de todas as graças.\nNós te pedimos que sejamos na Igreja de teu Filho pedras vivas, sem rugas nem manchas, resplandecentes de luz e santidade. Amém!"
+  },
+  {
+   "titulo": "Nono Dia",
+   "texto": "Oh! Virgem Imaculada, aparecendo à humilde Santa Bernadete, deste-nos uma prova de tua bondade materna, cuidando de teus filhos ainda peregrinos neste mundo e rodeados de perigos.\nDesperta em nossa alma a vontade de participar da tua missão materna, sendo na Igreja ardorosos anunciadores do Reino de Deus. Amém!"
+  }
+ ],
+ "fonte": "https://santuariodelourdes.com.br/novena",
+ "traducao": false
+}

@@ -1,0 +1,392 @@
+{
+ "temas": [
+  {
+   "id": "jesus",
+   "nome": "Jesus",
+   "imagens": [
+    "img/jesus-1.jpg",
+    "img/jesus-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "jesus-1",
+     "texto": "Jesus, eu confio em vós!"
+    },
+    {
+     "id": "jesus-2",
+     "texto": "Jesus, manso e humilde de coração, fazei nosso coração semelhante ao vosso!"
+    },
+    {
+     "id": "jesus-3",
+     "texto": "Ó meu Jesus, perdão e misericórdia, pelos méritos das vossas santas Chagas."
+    },
+    {
+     "id": "jesus-4",
+     "texto": "Jesus, eu vos amo."
+    },
+    {
+     "id": "jesus-5",
+     "texto": "Meu Jesus, eu quero ser todo(a) vosso(a)."
+    },
+    {
+     "id": "jesus-6",
+     "texto": "Bom Jesus, sejais bendito, pois sois nossa Redenção; sois toda a nossa ventura, nosso amparo e nossa consolação."
+    },
+    {
+     "id": "jesus-7",
+     "texto": "Ó Jesus, com todo o meu coração eu me uno a vós. Amém."
+    },
+    {
+     "id": "jesus-8",
+     "texto": "Jesus, filho de Davi, tende compaixão de mim!"
+    }
+   ]
+  },
+  {
+   "id": "maria",
+   "nome": "Maria",
+   "imagens": [
+    "img/maria-1.jpg",
+    "img/maria-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "maria-1",
+     "texto": "Ó Maria concebida sem pecado, rogai por nós, que recorremos a vós."
+    },
+    {
+     "id": "maria-2",
+     "texto": "Coração Imaculado de Maria, rogai por nós."
+    },
+    {
+     "id": "maria-3",
+     "texto": "Doce Coração de Maria, sede minha salvação."
+    },
+    {
+     "id": "maria-4",
+     "texto": "Maria, nossa esperança, tende piedade de nós."
+    },
+    {
+     "id": "maria-5",
+     "texto": "Mãe minha, confiança e esperança, em vós me confio e abandono."
+    },
+    {
+     "id": "maria-6",
+     "texto": "Ó Virgem dolorosíssima! As vossas lágrimas derrubaram o império infernal."
+    },
+    {
+     "id": "maria-7",
+     "texto": "Maria, Mãe de Jesus, sede também minha Mãe."
+    },
+    {
+     "id": "maria-8",
+     "texto": "Mãe dolorosa, rogai por mim."
+    }
+   ]
+  },
+  {
+   "id": "espirito-santo",
+   "nome": "Espírito Santo",
+   "imagens": [
+    "img/espirito-santo-1.jpg",
+    "img/espirito-santo-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "espirito-santo-1",
+     "texto": "Divino Espírito Santo, iluminai-nos, guiai-nos, dai-nos sabedoria, discernimento, santidade e pureza de coração."
+    },
+    {
+     "id": "espirito-santo-2",
+     "texto": "Divino Espírito Santo, tende piedade de nós."
+    },
+    {
+     "id": "espirito-santo-3",
+     "texto": "Vinde, Espírito Santo, enchei os corações dos vossos fiéis e acendei neles o fogo do vosso amor."
+    },
+    {
+     "id": "espirito-santo-4",
+     "texto": "Espírito Santo, iluminai-me."
+    },
+    {
+     "id": "espirito-santo-5",
+     "texto": "Queimai-nos com o fogo do Espírito Santo."
+    },
+    {
+     "id": "espirito-santo-6",
+     "texto": "Senhor, enviai o vosso Espírito, e tudo será criado; e renovareis a face da terra."
+    }
+   ]
+  },
+  {
+   "id": "almas-do-purgatorio",
+   "nome": "Almas do purgatório",
+   "imagens": [
+    "img/almas-do-purgatorio-1.jpg",
+    "img/almas-do-purgatorio-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "almas-do-purgatorio-1",
+     "texto": "Pai Eterno, eu vos ofereço o Preciosíssimo Sangue de Jesus, com todas as Missas ditas no mundo neste dia, pelas almas do purgatório."
+    },
+    {
+     "id": "almas-do-purgatorio-2",
+     "texto": "As santas Chagas são o tesouro dos tesouros pelas almas do purgatório."
+    },
+    {
+     "id": "almas-do-purgatorio-3",
+     "texto": "Divino Coração de Jesus, convertei os pecadores, salvai os moribundos, livrai as pobres almas do purgatório."
+    },
+    {
+     "id": "almas-do-purgatorio-4",
+     "texto": "Ó Maria, concebida sem pecado, misericórdia, rogai por nós e pelas almas do purgatório."
+    },
+    {
+     "id": "almas-do-purgatorio-5",
+     "texto": "Ó piedoso Senhor Jesus, dai-lhes repouso e paz."
+    },
+    {
+     "id": "almas-do-purgatorio-6",
+     "texto": "Misericordiosíssimo Jesus, dai-lhes o descanso eterno."
+    },
+    {
+     "id": "almas-do-purgatorio-7",
+     "texto": "Dai-lhes, Senhor, o descanso eterno, e a luz perpétua os ilumine."
+    },
+    {
+     "id": "almas-do-purgatorio-8",
+     "texto": "Santa Maria Libertadora, rogai por nós e pelas almas do purgatório!"
+    },
+    {
+     "id": "almas-do-purgatorio-9",
+     "texto": "Ó meu Jesus, perdoai-nos, livrai-nos do fogo do inferno, levai as almas todas para o Céu e socorrei principalmente aquelas que mais precisarem."
+    }
+   ]
+  },
+  {
+   "id": "contricao",
+   "nome": "Contrição",
+   "imagens": [
+    "img/contricao-1.jpg",
+    "img/contricao-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "contricao-1",
+     "texto": "Meu Deus, pesa-me de vos ter ofendido. Ajudai-me a recomeçar."
+    },
+    {
+     "id": "contricao-2",
+     "texto": "Meu Jesus, misericórdia! Eu me arrependo de vos ter ofendido!"
+    },
+    {
+     "id": "contricao-3",
+     "texto": "Meu Deus, tende piedade de mim, pecador!"
+    },
+    {
+     "id": "contricao-4",
+     "texto": "Ó meu Deus, amo-vos sobre todas as coisas!"
+    },
+    {
+     "id": "contricao-5",
+     "texto": "Meu Deus, creio em vós! Espero em vós! Amo-vos sobre todas as coisas!"
+    },
+    {
+     "id": "contricao-6",
+     "texto": "Piedade de mim, ó Deus, segundo a vossa misericórdia; em vossa grande bondade, cancelai o meu pecado (Salmo 50,3)."
+    }
+   ]
+  },
+  {
+   "id": "anjo-da-guarda",
+   "nome": "Anjo da Guarda",
+   "imagens": [
+    "img/anjo-da-guarda-1.jpg",
+    "img/anjo-da-guarda-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "anjo-da-guarda-1",
+     "texto": "Santo Anjo do Senhor, meu zeloso guardador, sempre me rege, me guarda, me governa e me ilumina."
+    },
+    {
+     "id": "anjo-da-guarda-2",
+     "texto": "Anjo de Deus, que por benefício da bondade divina sois meu guarda, esclarecei-me, protegei-me, dirigi-me e governai-me neste dia (nesta noite)! Amém."
+    },
+    {
+     "id": "anjo-da-guarda-3",
+     "texto": "Santo Anjo do Senhor, rogai por mim."
+    },
+    {
+     "id": "anjo-da-guarda-4",
+     "texto": "São Gabriel com Maria, São Rafael com Tobias, São Miguel com todas as hierarquias, abri para nós estas vias!"
+    },
+    {
+     "id": "anjo-da-guarda-5",
+     "texto": "Jesus, Maria, São Miguel, São Gabriel, São Rafael, defendei-nos."
+    },
+    {
+     "id": "anjo-da-guarda-6",
+     "texto": "São Miguel Arcanjo, defendei-nos no combate."
+    }
+   ]
+  },
+  {
+   "id": "santos",
+   "nome": "Santos",
+   "imagens": [
+    "img/santos-1.jpg",
+    "img/santos-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "santos-1",
+     "texto": "Santa Teresa de Ávila, rogai por nós."
+    },
+    {
+     "id": "santos-2",
+     "texto": "São José, pai e protetor, rogai por nós."
+    },
+    {
+     "id": "santos-3",
+     "texto": "São José, consolador das almas aflitas, a vós recorro em todas as minhas aflições."
+    },
+    {
+     "id": "santos-4",
+     "texto": "São José, rogai sempre por mim a perseverança em bem orar."
+    },
+    {
+     "id": "santos-5",
+     "texto": "Amabilíssimo São José, a cada respiração minha, cresça em mim o vosso amor!"
+    },
+    {
+     "id": "santos-6",
+     "texto": "São Pio de Pietrelcina, rogai por nós."
+    },
+    {
+     "id": "santos-7",
+     "texto": "Santa Faustina, rogai por nós."
+    },
+    {
+     "id": "santos-8",
+     "texto": "Santa Teresinha do Menino Jesus e da Sagrada Face, rogai por nós."
+    },
+    {
+     "id": "santos-9",
+     "texto": "São Bento, rogai por nós."
+    }
+   ]
+  },
+  {
+   "id": "trindade",
+   "nome": "Trindade",
+   "imagens": [
+    "img/trindade-1.jpg",
+    "img/trindade-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "trindade-1",
+     "texto": "Santíssima Trindade, tende piedade de nós."
+    },
+    {
+     "id": "trindade-2",
+     "texto": "Seja bendita a Santíssima Trindade."
+    },
+    {
+     "id": "trindade-3",
+     "texto": "Augusta Trindade, mistério de Amor e de grande Bondade, levai-nos todos à santidade."
+    },
+    {
+     "id": "trindade-4",
+     "texto": "Glória ao Pai e ao Filho e ao Espírito Santo."
+    },
+    {
+     "id": "trindade-5",
+     "texto": "Venha o vosso Reino sobre toda a terra."
+    }
+   ]
+  },
+  {
+   "id": "eucaristia",
+   "nome": "Eucaristia",
+   "imagens": [
+    "img/eucaristia-1.jpg",
+    "img/eucaristia-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "eucaristia-1",
+     "texto": "Jesus sacramentado, nosso Deus amado."
+    },
+    {
+     "id": "eucaristia-2",
+     "texto": "Ó Santíssimo Sacramento, tende misericórdia de nós."
+    },
+    {
+     "id": "eucaristia-3",
+     "texto": "Graças e louvores se deem a todo momento ao Santíssimo e Diviníssimo Sacramento."
+    },
+    {
+     "id": "eucaristia-4",
+     "texto": "Louvado, adorado, amado e agradecido seja a todo momento o Coração Eucarístico de Jesus em todos os tabernáculos do mundo, até a consumação dos séculos. Assim seja."
+    },
+    {
+     "id": "eucaristia-5",
+     "texto": "Coração Eucarístico de Jesus, presente e adorado no Santíssimo Sacramento do altar, aumentai em nós a fé, a esperança e a caridade!"
+    },
+    {
+     "id": "eucaristia-6",
+     "texto": "Eu vos adoro a cada momento, ó vivo pão do céu, grande Sacramento."
+    },
+    {
+     "id": "eucaristia-7",
+     "texto": "Senhor, eu não sou digno de que entreis em minha morada, mas dizei uma só palavra e serei salvo."
+    }
+   ]
+  },
+  {
+   "id": "confianca-em-deus",
+   "nome": "Confiança em Deus",
+   "imagens": [
+    "img/confianca-em-deus-1.jpg",
+    "img/confianca-em-deus-2.jpg"
+   ],
+   "jaculatorias": [
+    {
+     "id": "confianca-em-deus-1",
+     "texto": "Senhor, abandono-me em vós, confio em vós, descanso em vós!"
+    },
+    {
+     "id": "confianca-em-deus-2",
+     "texto": "Sagrado Coração de Jesus, eu confio e espero em vós."
+    },
+    {
+     "id": "confianca-em-deus-3",
+     "texto": "Coração de Jesus, em vós confiamos!"
+    },
+    {
+     "id": "confianca-em-deus-4",
+     "texto": "Pai, em vossas mãos confio a minha alma e a de todos os meus queridos."
+    },
+    {
+     "id": "confianca-em-deus-5",
+     "texto": "Jesus misericordioso, eu confio e espero em vós."
+    },
+    {
+     "id": "confianca-em-deus-6",
+     "texto": "Vós sois o meu Deus, em vossas mãos estão os meus dias."
+    },
+    {
+     "id": "confianca-em-deus-7",
+     "texto": "Não como eu quero, mas como quereis vós, ó Deus."
+    },
+    {
+     "id": "confianca-em-deus-8",
+     "texto": "Pai meu, Pai bom, a vós me ofereço, a vós me dou."
+    }
+   ]
+  }
+ ]
+}

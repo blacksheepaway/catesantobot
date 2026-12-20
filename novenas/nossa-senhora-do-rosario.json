@@ -1,0 +1,46 @@
+{
+ "nome": "Nossa Senhora do Rosário",
+ "festa": "10-07",
+ "abertura": "Sinal da Cruz: Em nome do Pai, e do Filho, e do Espírito Santo. Amém.\n\nOração inicial (todos os dias): Ó Nossa Senhora do Rosário, Mãe de Deus e nossa, eu me achego a vós com o terço nas mãos e a confiança de um filho. Vós, que guardáveis no coração tudo o que vivíeis com Jesus, tomai a minha mão e conduzi-me, mistério a mistério, pela vida do vosso Filho. Durante estes nove dias, ensinai-me a rezar com os lábios e com o coração, para que eu ame mais aquilo que contemplo. Amém.\n\nUm mistério do Rosário: em honra de Nossa Senhora do Rosário, reza-se uma dezena: anuncia-se o mistério do dia, reza-se um Pai-Nosso, dez Ave-Marias e um Glória ao Pai. Quem puder, reze o terço inteiro.",
+ "encerramento": "Oração da Novena a Nossa Senhora do Rosário: Ó Virgem do Rosário, que tantas vezes socorrestes o povo cristão quando ele vos invocou com fé, a vós confio a graça que humildemente peço nesta novena. (Faça agora o seu pedido, em silêncio.) Apresentai-a a Jesus, vosso Filho, para que eu a receba, se for para a glória de Deus e para a salvação da minha alma. Se ela tardar, dai-me a perseverança de quem, passando as contas do terço, aprende a confiar sem pressa. Amém.\n\nSalve-Rainha: Salve, Rainha, Mãe de misericórdia, vida, doçura e esperança nossa, salve! A vós bradamos, os degredados filhos de Eva; a vós suspiramos, gemendo e chorando neste vale de lágrimas. Eia, pois, advogada nossa, esses vossos olhos misericordiosos a nós volvei; e depois deste desterro, mostrai-nos Jesus, bendito fruto do vosso ventre. Ó clemente, ó piedosa, ó doce sempre Virgem Maria. Rogai por nós, santa Mãe de Deus, para que sejamos dignos das promessas de Cristo. Amém.\n\nOração final: Rainha do Santíssimo Rosário, rogai por nós, pela nossa família e pela Igreja inteira, para que, contemplando convosco os mistérios de Cristo, imitemos o que eles contêm e alcancemos o que eles prometem. Amém.",
+ "dias": [
+  {
+   "titulo": "O Rosário, oração do Evangelho",
+   "texto": "Nossa Senhora do Rosário, ensinai-me a contemplar Jesus enquanto rezo o terço."
+  },
+  {
+   "titulo": "Mistérios gozosos: a alegria da fé",
+   "texto": "Nossa Senhora, dai-me a alegria de acolher a vontade de Deus como vós a acolhestes."
+  },
+  {
+   "titulo": "Mistérios luminosos: seguir Jesus",
+   "texto": "Ó Mãe do Rosário, ensinai-me a escutar o vosso Filho e a fazer tudo o que Ele me disser."
+  },
+  {
+   "titulo": "Mistérios dolorosos: junto à Cruz",
+   "texto": "Mãe dolorosa, ensinai-me a permanecer junto à cruz de Jesus e junto dos que sofrem."
+  },
+  {
+   "titulo": "Mistérios gloriosos: a esperança do céu",
+   "texto": "Nossa Senhora da Glória, mantende viva em mim a esperança do céu."
+  },
+  {
+   "titulo": "O Rosário, força contra o mal",
+   "texto": "Nossa Senhora da Vitória, defendei-me no combate contra o mal e contra o desânimo."
+  },
+  {
+   "titulo": "Rezar o Rosário em família",
+   "texto": "Rainha das famílias, reuni os meus em torno de Jesus e guardai o nosso lar na paz."
+  },
+  {
+   "titulo": "Perseverar no terço de cada dia",
+   "texto": "Ó Mãe do Rosário, dai-me a graça da fidelidade ao terço de cada dia."
+  },
+  {
+   "titulo": "Nossa Senhora do Rosário, nossa vitória",
+   "texto": "Rainha do Santíssimo Rosário, a vós entrego a minha vida e a intenção desta novena; conduzi-me sempre a Jesus."
+  }
+ ],
+ "fonte": "https://homilias.com.br/novena-nossa-senhora-do-rosario",
+ "traducao": false
+}

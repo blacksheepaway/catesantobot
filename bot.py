@@ -14,6 +14,7 @@ import asyncio
 import json
 import logging
 import os
+import random
 import re
 import sys
 import time
@@ -25,6 +26,7 @@ from urllib.parse import quote
 import httpx
 from dotenv import load_dotenv
 
+import devocoes
 from oracoes import montar_oracao
 from santo import TZ_BRASILIA, buscar_santo_automatico, montar_legenda
 
@@ -110,10 +112,13 @@ class Telegram:
         self.chat_id = chat_id
         self.client = httpx.Client(timeout=60.0)
 
-    def _checar(self, resp: httpx.Response) -> None:
+    def _checar(self, resp: httpx.Response) -> dict:
+        """Levanta erro se o Telegram recusou; devolve o `result` (a mensagem enviada, quando há)."""
         resp.raise_for_status()
-        if not resp.json().get("ok"):
+        dados = resp.json()
+        if not dados.get("ok"):
             raise RuntimeError(f"Telegram recusou o envio: {resp.text[:300]}")
+        return dados.get("result") if isinstance(dados.get("result"), dict) else {}
 
     def mensagem(self, texto: str) -> None:
         for parte in dividir_texto(texto):
@@ -124,29 +129,51 @@ class Telegram:
             )
             self._checar(resp)
 
-    def foto_arquivo(self, caminho: Path, caption: str) -> None:
+    def enviar(self, texto: str, parse_mode: str | None = None, responder_a: int | None = None,
+               botoes: list[list[dict]] | None = None) -> dict:
+        """Uma mensagem só (sem dividir), com HTML, resposta a outra mensagem e botões opcionais.
+        Devolve a mensagem enviada (tem o message_id)."""
+        dados = {"chat_id": self.chat_id, "text": texto, "disable_web_page_preview": "true"}
+        if parse_mode:
+            dados["parse_mode"] = parse_mode
+        if responder_a:
+            dados["reply_parameters"] = json.dumps({"message_id": responder_a, "allow_sending_without_reply": True})
+        if botoes:
+            dados["reply_markup"] = json.dumps({"inline_keyboard": botoes})
+        return self._checar(self.client.post(f"{self.base}/sendMessage", data=dados))
+
+    def responder_callback(self, callback_id: str, texto: str = "") -> None:
+        """Tira o 'carregando' do botão tocado (e mostra um aviso curto, se houver)."""
+        try:
+            self.client.post(f"{self.base}/answerCallbackQuery",
+                             data={"callback_query_id": callback_id, "text": texto[:190]})
+        except Exception as exc:
+            log.warning("answerCallbackQuery falhou: %s", exc)
+
+    def foto_arquivo(self, caminho: Path, caption: str, parse_mode: str | None = None) -> dict:
+        dados = {"chat_id": self.chat_id, "caption": caption}
+        if parse_mode:
+            dados["parse_mode"] = parse_mode
         with open(caminho, "rb") as f:
             resp = self.client.post(
-                f"{self.base}/sendPhoto",
-                data={"chat_id": self.chat_id, "caption": caption},
-                files={"photo": (Path(caminho).name, f)},
+                f"{self.base}/sendPhoto", data=dados, files={"photo": (Path(caminho).name, f)},
             )
-        self._checar(resp)
+        return self._checar(resp)
 
-    def foto_do_repo(self, caminho: Path, caption: str) -> None:
+    def foto_do_repo(self, caminho: Path, caption: str, parse_mode: str | None = None) -> dict:
         """Foto que mora no repositório: pede ao Telegram que baixe do GitHub (rápido, não depende do
-        upload da máquina do bot). Se isso falhar, envia o arquivo local."""
+        upload da máquina do bot). Se isso falhar, envia o arquivo local. Devolve a mensagem enviada."""
+        extra = {"parse_mode": parse_mode} if parse_mode else {}
         try:
             rel = Path(caminho).resolve().relative_to(BASE_DIR).as_posix()
         except ValueError:
             rel = None
         if rel and not os.getenv("TELEGRAM_API"):
             try:
-                self.foto_url(f"{RAW_BASE}/{quote(rel)}", caption)
-                return
+                return self.foto_url(f"{RAW_BASE}/{quote(rel)}", caption, **extra)
             except Exception as exc:
                 log.warning("Envio da foto por URL falhou (%s); enviando o arquivo.", exc)
-        self.foto_arquivo(caminho, caption)
+        return self.foto_arquivo(caminho, caption, **extra)
 
     def eh_admin(self, user_id: int) -> bool:
         """True se o usuário é dono ou administrador do chat. Em erro, False (nega por padrão)."""
@@ -160,12 +187,11 @@ class Telegram:
             log.warning("Não consegui checar se %s é admin: %s", user_id, exc)
             return False
 
-    def foto_url(self, url: str, caption: str) -> None:
-        resp = self.client.post(
-            f"{self.base}/sendPhoto",
-            data={"chat_id": self.chat_id, "photo": url, "caption": caption},
-        )
-        self._checar(resp)
+    def foto_url(self, url: str, caption: str, parse_mode: str | None = None) -> dict:
+        dados = {"chat_id": self.chat_id, "photo": url, "caption": caption}
+        if parse_mode:
+            dados["parse_mode"] = parse_mode
+        return self._checar(self.client.post(f"{self.base}/sendPhoto", data=dados))
 
 
 # ---------------------------------------------------------------- fluxos
@@ -242,9 +268,10 @@ def fluxo_automatico(tg: Telegram | None, agora: datetime, dry: bool) -> int:
 
 # ---------------------------------------------------------------- comando /santo
 
-COMANDOS = {"/santo", "/hoje", "/allsaints", "/angelus"}
+COMANDOS = {"/santo", "/hoje", "/allsaints", "/angelus", "/novena", "/jaculatoria", "/jaculatorias"}
 COMANDOS_ADMIN = {"/allsaints", "/angelus"}
 ESTADO_PATH = BASE_DIR / "estado.json"
+RECENTES_PATH = BASE_DIR / "recentes.json"
 
 
 def parse_comando(texto: str | None) -> str | None:
@@ -253,6 +280,12 @@ def parse_comando(texto: str | None) -> str | None:
         return None
     cmd = texto.split()[0].split("@")[0].lower()
     return cmd if cmd in COMANDOS else None
+
+
+def parse_args(texto: str | None) -> str:
+    """'/jaculatoria@Bot  Confio  em vós' -> 'Confio em vós'."""
+    partes = (texto or "").split(None, 1)
+    return " ".join(partes[1].split()) if len(partes) > 1 else ""
 
 
 def proximo_indice(estado: dict, dia: str, total: int) -> int:
@@ -334,13 +367,191 @@ def enviar_todos(tg: Telegram, agora: datetime) -> int:
     return fluxo_automatico(tg, agora, False)
 
 
+# ---------------------------------------------------------------- novenas e jaculatórias
+
+_LISTAS: dict[tuple[str, int], dict] = {}  # (chat, message_id da lista) -> {"tipo", "ids"}; vale até reiniciar
+_LISTAS_MAX = 50
+_CABECALHOS_DE_LISTA = ("Novenas em andamento", "Nenhuma novena em andamento. Começa", "Achei ")
+
+
+def ler_recentes(caminho: Path = RECENTES_PATH) -> list[str]:
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+        return [str(x) for x in dados.get("jaculatorias", [])]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def gravar_recentes(ids: list[str], caminho: Path = RECENTES_PATH) -> None:
+    caminho.write_text(json.dumps({"jaculatorias": ids}), encoding="utf-8")
+
+
+def guardar_lista(tg: Telegram, enviada: dict, tipo: str, ids: list[str]) -> None:
+    if not enviada.get("message_id"):
+        return
+    _LISTAS[(str(tg.chat_id), enviada["message_id"])] = {"tipo": tipo, "ids": ids}
+    while len(_LISTAS) > _LISTAS_MAX:
+        _LISTAS.pop(next(iter(_LISTAS)))
+
+
+def enviar_novena(tg: Telegram, nov: dict, dia: int, festa, hoje) -> None:
+    """Cartão (imagem + legenda curta) e, em resposta a ele, a oração completa do dia."""
+    card = devocoes.montar_card(nov, dia, festa, hoje)
+    try:
+        enviada = tg.foto_do_repo(nov["imagem"], card, parse_mode="HTML")
+    except Exception as exc:
+        log.warning("Imagem da novena falhou (%s); enviando o cartão só com texto.", exc)
+        enviada = tg.enviar(card, parse_mode="HTML")
+    for parte in devocoes.montar_oracao(nov, dia):
+        time.sleep(PAUSA)
+        tg.enviar(parte, parse_mode="HTML", responder_a=(enviada or {}).get("message_id"))
+
+
+def enviar_novena_por_id(tg: Telegram, nov_id: str, agora: datetime) -> None:
+    nov = devocoes.carregar_novenas().get(nov_id)
+    if nov is None:
+        tg.enviar("Não encontrei essa novena.")
+        return
+    atual = devocoes.resolver(nov, agora.date())
+    if atual is None:
+        tg.enviar(f"A novena de {nov['nome']} não está em andamento hoje.")
+        return
+    enviar_novena(tg, nov, atual[0], atual[1], agora.date())
+
+
+def responder_novena(tg: Telegram, agora: datetime) -> None:
+    """/novena: uma em andamento vai direto; várias (ou uma que começa amanhã) viram lista numerada
+    com botões; nenhuma mostra qual é a próxima."""
+    hoje = agora.date()
+    novenas = devocoes.carregar_novenas()
+    andamento = devocoes.em_andamento(novenas, hoje)
+    amanha = devocoes.comecam_amanha(novenas, hoje)
+    if not andamento and not amanha:
+        tg.enviar(devocoes.texto_sem_novena(devocoes.proxima_novena(novenas, hoje), hoje))
+        return
+    if len(andamento) == 1 and not amanha:
+        nov, dia, festa = andamento[0]
+        enviar_novena(tg, nov, dia, festa, hoje)
+        return
+    texto, itens = devocoes.montar_lista_novenas(andamento, amanha)
+    botoes = [[{"text": f"{i} - {it['rotulo']}"[:60], "callback_data": f"nv:{it['id']}"}]
+              for i, it in enumerate(itens, 1)]
+    guardar_lista(tg, tg.enviar(texto, botoes=botoes), "novena", [it["id"] for it in itens])
+
+
+def enviar_jaculatoria(tg: Telegram, dados: dict, jac: dict) -> None:
+    legenda = devocoes.montar_legenda_jaculatoria(dados, jac)
+    img = random.choice(dados["temas"][jac["tema"]]["imagens"])
+    try:
+        tg.foto_do_repo(img, legenda)
+    except Exception as exc:
+        log.warning("Imagem da jaculatória falhou (%s); enviando só o texto.", exc)
+        tg.mensagem(legenda)
+    gravar_recentes(devocoes.lembrar(ler_recentes(), jac["id"], len(dados["por_id"])))
+
+
+def sortear_jaculatoria(tg: Telegram, dados: dict, candidatas: list[dict]) -> None:
+    enviar_jaculatoria(tg, dados, devocoes.escolher(candidatas, ler_recentes()))
+
+
+def responder_jaculatoria(tg: Telegram, consulta: str) -> None:
+    """/jaculatoria: sorteia uma. /jaculatoria <palavras>: busca (sem acento, sem maiúsculas)."""
+    dados = devocoes.carregar_jaculatorias()
+    if not consulta:
+        sortear_jaculatoria(tg, dados, list(dados["por_id"].values()))
+        return
+    consulta = consulta[:60]  # a resposta repete a busca; o Telegram recusa mensagem acima de 4096
+    achadas = devocoes.buscar(dados, consulta)
+    if not achadas:
+        tg.enviar(f"Não achei jaculatória com “{consulta}”. Tente outra palavra, ou use /jaculatorias.")
+    elif len(achadas) == 1:
+        enviar_jaculatoria(tg, dados, achadas[0])
+    else:
+        texto, itens = devocoes.montar_lista_jaculatorias(achadas, consulta)
+        botoes = [[{"text": str(i), "callback_data": f"jq:{j['id']}"}
+                   for i, j in enumerate(itens[k:k + 6], k + 1)] for k in range(0, len(itens), 6)]
+        guardar_lista(tg, tg.enviar(texto, botoes=botoes), "jaculatoria", [j["id"] for j in itens])
+
+
+def responder_jaculatorias(tg: Telegram) -> None:
+    """/jaculatorias: botões com os temas; cada toque sorteia uma jaculatória daquele tema."""
+    dados = devocoes.carregar_jaculatorias()
+    temas = list(dados["temas"].values())
+    botoes = [[{"text": t["nome"], "callback_data": f"jt:{t['id']}"} for t in temas[k:k + 2]]
+              for k in range(0, len(temas), 2)]
+    tg.enviar("Escolha um tema:", botoes=botoes)
+
+
+def _executar_escolha(tg: Telegram, tipo: str, item_id: str, agora: datetime) -> None:
+    if tipo == "novena":
+        enviar_novena_por_id(tg, item_id, agora)
+    else:
+        dados = devocoes.carregar_jaculatorias()
+        jac = dados["por_id"].get(item_id)
+        if jac:
+            enviar_jaculatoria(tg, dados, jac)
+
+
+def tratar_resposta_numerica(tg: Telegram, msg: dict, agora: datetime) -> bool:
+    """Alguém respondeu a uma lista do bot com um número. Só vale quando é resposta à lista."""
+    resp = msg.get("reply_to_message") or {}
+    if not (resp.get("from") or {}).get("is_bot"):
+        return False
+    lista = _LISTAS.get((str(tg.chat_id), resp.get("message_id")))
+    pergunta = msg.get("message_id")
+    if lista is None:
+        if (resp.get("text") or "").startswith(_CABECALHOS_DE_LISTA):
+            tg.enviar("Essa lista expirou. Mande o comando de novo.", responder_a=pergunta)
+            return True
+        return False
+    n = int(msg["text"].strip())
+    if not 1 <= n <= len(lista["ids"]):
+        tg.enviar(f"Escolha um número de 1 a {len(lista['ids'])}.", responder_a=pergunta)
+        return True
+    _executar_escolha(tg, lista["tipo"], lista["ids"][n - 1], agora)
+    return True
+
+
+def tratar_callback(tg: Telegram, update: dict, agora: datetime | None = None,
+                    ignorados: tuple[set[int], set[str]] = (set(), set())) -> bool:
+    """Toque em botão de uma lista ou de /jaculatorias. Só vale no grupo configurado."""
+    cq = update.get("callback_query") or {}
+    msg = cq.get("message") or {}
+    tg.responder_callback(cq.get("id", ""))  # sempre tira o "carregando" do botão
+    if str((msg.get("chat") or {}).get("id")) != str(tg.chat_id):
+        return False
+    if remetente_ignorado({"from": cq.get("from") or {}}, ignorados):
+        return False
+    agora = agora or datetime.now(TZ_BRASILIA)
+    tipo, _, item_id = (cq.get("data") or "").partition(":")
+    log.info("Botão %s de %s", cq.get("data"), (cq.get("from") or {}).get("first_name", "?"))
+    if tipo == "nv":
+        _executar_escolha(tg, "novena", item_id, agora)
+    elif tipo == "jq":
+        _executar_escolha(tg, "jaculatoria", item_id, agora)
+    elif tipo == "jt":
+        dados = devocoes.carregar_jaculatorias()
+        tema = dados["temas"].get(item_id)
+        if tema is None:
+            return False
+        sortear_jaculatoria(tg, dados, tema["itens"])
+    else:
+        return False
+    return True
+
+
 def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
                   ignorados: tuple[set[int], set[str]] = (set(), set())) -> bool:
     """Processa um update do Telegram. True se respondeu a um comando válido
     vindo do grupo configurado; outros chats e usuários ignorados não recebem
     resposta (e não avançam o rodízio)."""
+    if update.get("callback_query"):
+        return tratar_callback(tg, update, agora, ignorados)
     msg = update.get("message") or {}
-    if not parse_comando(msg.get("text")):
+    cmd = parse_comando(msg.get("text"))
+    numero = (cmd is None and bool(msg.get("reply_to_message"))
+              and re.fullmatch(r"[0-9]{1,6}", (msg.get("text") or "").strip()) is not None)
+    if not cmd and not numero:
         return False
     if str((msg.get("chat") or {}).get("id")) != str(tg.chat_id):
         log.info("Comando ignorado de outro chat: %s", (msg.get("chat") or {}).get("id"))
@@ -350,8 +561,20 @@ def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
     if remetente_ignorado(msg, ignorados):
         log.info("Comando de %s ignorado (lista IGNORAR_USUARIOS).", quem)
         return False
-    cmd = parse_comando(msg.get("text"))
     agora = agora or datetime.now(TZ_BRASILIA)
+    if numero:
+        return tratar_resposta_numerica(tg, msg, agora)
+    if cmd == "/novena":
+        log.info("Comando %s de %s", cmd, quem)
+        responder_novena(tg, agora)
+        return True
+    if cmd in ("/jaculatoria", "/jaculatorias"):
+        log.info("Comando %s de %s", cmd, quem)
+        if cmd == "/jaculatorias":
+            responder_jaculatorias(tg)
+        else:
+            responder_jaculatoria(tg, parse_args(msg.get("text")))
+        return True
     if cmd in COMANDOS_ADMIN:
         if not remetente_admin(tg, msg):
             log.info("%s de %s negado: não é admin.", cmd, quem)
@@ -537,13 +760,13 @@ def servir(tg: Telegram) -> int:
     log.info("Angelus: %s.", ", ".join(h.strftime("%H:%M") for h in angelus) or "desligado")
     preparar_angelus(datetime.now(TZ_BRASILIA), angelus)
     tentativa_angelus: dict = {}
-    log.info("Ouvindo /santo no chat %s. Ctrl+C para parar.", tg.chat_id)
+    log.info("Ouvindo /santo, /novena e /jaculatoria no chat %s. Ctrl+C para parar.", tg.chat_id)
     while True:
         try:
             agora = datetime.now(TZ_BRASILIA)
             checar_envio_diario(tg, agora, horario, tentativa)
             checar_angelus(tg, agora, angelus, tentativa_angelus)
-            params = {"timeout": 30, "allowed_updates": json.dumps(["message"])}
+            params = {"timeout": 30, "allowed_updates": json.dumps(["message", "callback_query"])}
             if offset is not None:
                 params["offset"] = offset
             resp = tg.client.get(f"{tg.base}/getUpdates", params=params, timeout=45.0)

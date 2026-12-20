@@ -1,0 +1,46 @@
+{
+ "nome": "Nossa Senhora Medianeira de Todas as Graças",
+ "festa": "05-31",
+ "abertura": "",
+ "encerramento": "Ave Maria… (5x). ℣. Rogai por nós, Medianeira nossa poderosíssima. ℟. Para que sejamos dignos das promessas de Cristo. Oração: Senhor Jesus Cristo, Medianeiro nosso junto ao Pai, que Vos dignastes constituir a vossa Mãe, a santíssima Virgem Maria, também nossa Mãe e Medianeira junto a vós, concedei benigno que todo aquele que suplicante a vós se dirigir, se alegre de ter alcançado por meio dela tudo o que pediu. Vós que viveis e reinais por todos os séculos dos séculos. Amen. (Quem tiver tempo poderá acrescentar o Terço.)",
+ "dias": [
+  {
+   "titulo": "Anunciação",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira no mistério da anunciação, porque foi por vosso meio Que Deus veio ao mundo. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Visitação",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira no mistério da visitação, porque foi por vosso meio que Deus santificou a São João Batista. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Nascimento",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira no mistério do nascimento, porque fostes vós que gerastes, na gruta de Belém, o Salvador do mundo e o mostrastes aos pastores. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Adoração dos reis Magos",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira na adoração dos reis Magos, porque fostes vós que lhes apresentastes o Menino Jesus. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Apresentação",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira no mistério da apresentação, porque fostes vós que oferecestes a Deus o Menino Jesus e O colocastes nos braços do santo velho Simeão. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Bodas de Caná",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira nas bodas de Caná, porque foi por vosso meio que Jesus fez o primeiro milagre. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Calvário",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira no Calvário, porque fostes vós colocada entre Deus e os homens, declarando-vos Jesus nossa Mãe. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Vinda do Espírito Santo",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira na vinda do Divino Espírito Santo, porque fostes vós que o atraístes mais abundante à terra. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  },
+  {
+   "titulo": "Céu",
+   "texto": "Santíssima Virgem Maria, Mãe de Deus, nós vos veneramos como Medianeira lá no céu, porque temos a certeza de que Deus não concede nenhuma graça senão por vosso meio. Ó Senhora e Mãe nossa, concedei-nos a graça . . . e mostrai que vos aprazeis de ser venerada sob o título de Medianeira de todas as graças. Amen."
+  }
+ ],
+ "fonte": "https://www.arsenalcatolico.com.br/novena-nossa-senhora-medianeira",
+ "traducao": false
+}
