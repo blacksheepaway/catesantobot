@@ -525,5 +525,6 @@ def test_novenas_alcance_e_vazio():
 
 def test_novenas_atravessa_o_ano():
     novenas = devocoes.carregar_novenas()
-    ids = [n["id"] for n, *_ in devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 10)]
-    assert "nossa-senhora-de-lourdes" not in ids and "menino-jesus-de-praga" in ids
+    assert devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 10) == []  # nada de 29/12 a 07/01
+    achadas = devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 25)
+    assert [(n["id"], i) for n, i, _ in achadas] == [("menino-jesus-de-praga", date(2027, 1, 16))]
