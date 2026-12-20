@@ -290,6 +290,9 @@ class TgFalso:
     def responder_callback(self, cid, texto=""):
         self.eventos.append(("callback-ok", cid))
 
+    def remover_botoes(self, message_id):
+        self.eventos.append(("sem-botoes", message_id))
+
     def tipos(self):
         return [e[0] for e in self.eventos]
 
@@ -357,7 +360,8 @@ def test_novena_so_comecando_amanha_vira_lista(monkeypatch):
 def test_botao_da_novena_envia_o_dia_de_hoje(monkeypatch):
     tg = TgFalso()
     assert bot.tratar_update(tg, _botao("nv:novena-de-natal"), AGORA) is True
-    assert tg.tipos()[:2] == ["callback-ok", "foto"] and "Dia 5 de 9" in tg.eventos[1][2]
+    assert tg.tipos()[:3] == ["callback-ok", "sem-botoes", "foto"] and "Dia 5 de 9" in tg.eventos[2][2]
+    assert tg.eventos[1] == ("sem-botoes", 1)  # a mensagem da lista perde os botões
     tg2 = TgFalso()  # novena fora de época
     bot.tratar_update(tg2, _botao("nv:nossa-senhora-de-fatima"), AGORA)
     assert tg2.eventos[-1][1] == "A novena de Nossa Senhora de Fátima não está em andamento hoje."
@@ -380,7 +384,8 @@ def test_resposta_com_numero_a_lista():
     resp = lambda txt, mid=501, bot_=True: _upd(txt, reply_to_message={
         "message_id": mid, "from": {"is_bot": bot_}, "text": "Novenas em andamento:\n\n1 - X"})
     assert bot.tratar_update(tg, resp("2"), AGORA) is True
-    assert tg.eventos[0][0] == "foto" and ids[1].replace("-", "") in tg.eventos[0][1].replace("-", "")
+    assert tg.eventos[0] == ("sem-botoes", 501)  # responder com o número também limpa os botões
+    assert tg.eventos[1][0] == "foto" and ids[1].replace("-", "") in tg.eventos[1][1].replace("-", "")
     tg.eventos.clear()
     assert bot.tratar_update(tg, resp("9"), AGORA) is True  # fora da faixa
     assert tg.eventos[0][1] == f"Escolha um número de 1 a {len(ids)}." and tg.eventos[0][3] == 77
@@ -431,7 +436,7 @@ def test_jaculatoria_busca_zero_um_e_varias():
     tg.eventos.clear()
     (chave,) = [k for k, v in bot._LISTAS.items() if v["tipo"] == "jaculatoria"]
     bot.tratar_update(tg, _upd("1", reply_to_message={"message_id": chave[1], "from": {"is_bot": True}, "text": "Achei"}), AGORA)
-    assert tg.eventos[0][0] == "foto" and tg.eventos[0][2].startswith("🙏 ")
+    assert tg.eventos[0][0] == "sem-botoes" and tg.eventos[1][0] == "foto" and tg.eventos[1][2].startswith("🙏 ")
 
 
 def test_jaculatorias_botoes_de_tema_e_sorteio_no_tema():
@@ -488,7 +493,7 @@ def test_busca_longa_e_encurtada_na_resposta():
 def test_botao_de_outro_chat_tira_o_carregando():
     tg = TgFalso()
     assert bot.tratar_update(tg, _botao("nv:novena-de-natal", chat=-999), AGORA) is False
-    assert tg.tipos() == ["callback-ok"]
+    assert tg.tipos() == ["callback-ok"]  # outro chat: nem mexe nos botões
 
 
 def test_parse_dias():
@@ -528,3 +533,27 @@ def test_novenas_atravessa_o_ano():
     assert devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 10) == []  # nada de 29/12 a 07/01
     achadas = devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 25)
     assert [(n["id"], i) for n, i, _ in achadas] == [("menino-jesus-de-praga", date(2027, 1, 16))]
+
+
+def test_botao_de_tema_tambem_remove_os_botoes():
+    tg = TgFalso()
+    bot.tratar_update(tg, _botao("jt:maria"), AGORA)
+    assert tg.tipos()[:3] == ["callback-ok", "sem-botoes", "foto"]
+
+
+def test_remover_botoes_chama_a_api_e_ignora_erro(monkeypatch):
+    tg = bot.Telegram("1:X", "-100")
+    chamadas = []
+
+    class R:
+        pass
+    monkeypatch.setattr(tg.client, "post", lambda url, data=None, **k: chamadas.append((url.rsplit("/", 1)[1], data)) or R())
+    tg.remover_botoes(42)
+    assert chamadas == [("editMessageReplyMarkup", {"chat_id": "-100", "message_id": 42, "reply_markup": '{"inline_keyboard": []}'})]
+    tg.remover_botoes(None)
+    assert len(chamadas) == 1
+
+    def falha(*a, **k):
+        raise RuntimeError("rede")
+    monkeypatch.setattr(tg.client, "post", falha)
+    tg.remover_botoes(42)  # não propaga

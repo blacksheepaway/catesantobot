@@ -142,6 +142,17 @@ class Telegram:
             dados["reply_markup"] = json.dumps({"inline_keyboard": botoes})
         return self._checar(self.client.post(f"{self.base}/sendMessage", data=dados))
 
+    def remover_botoes(self, message_id: int | None) -> None:
+        """Tira os botões de uma mensagem do bot (depois de usados, para não poluir o grupo)."""
+        if not message_id:
+            return
+        try:
+            self.client.post(f"{self.base}/editMessageReplyMarkup",
+                             data={"chat_id": self.chat_id, "message_id": message_id,
+                                   "reply_markup": json.dumps({"inline_keyboard": []})})
+        except Exception as exc:
+            log.warning("Não consegui remover os botões: %s", exc)
+
     def responder_callback(self, callback_id: str, texto: str = "") -> None:
         """Tira o 'carregando' do botão tocado (e mostra um aviso curto, se houver)."""
         try:
@@ -534,6 +545,7 @@ def tratar_resposta_numerica(tg: Telegram, msg: dict, agora: datetime) -> bool:
     if not 1 <= n <= len(lista["ids"]):
         tg.enviar(f"Escolha um número de 1 a {len(lista['ids'])}.", responder_a=pergunta)
         return True
+    tg.remover_botoes(resp.get("message_id"))
     _executar_escolha(tg, lista["tipo"], lista["ids"][n - 1], agora)
     return True
 
@@ -550,6 +562,8 @@ def tratar_callback(tg: Telegram, update: dict, agora: datetime | None = None,
         return False
     agora = agora or datetime.now(TZ_BRASILIA)
     tipo, _, item_id = (cq.get("data") or "").partition(":")
+    if tipo in ("nv", "jq", "jt"):
+        tg.remover_botoes(msg.get("message_id"))  # um toque basta; a lista não fica clicável para sempre
     log.info("Botão %s de %s", cq.get("data"), (cq.get("from") or {}).get("first_name", "?"))
     if tipo == "nv":
         _executar_escolha(tg, "novena", item_id, agora)
