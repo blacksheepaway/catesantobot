@@ -243,6 +243,38 @@ def montar_lista_novenas(andamento: list, amanha: list) -> tuple[str, list[dict]
             "\n\nToque no botão ou responda esta mensagem com o número."), itens
 
 
+def comecam_nos_proximos(novenas: dict[str, dict], hoje: date, dias: int) -> list[tuple[dict, date, date]]:
+    """Novenas que começam entre amanhã e daqui a `dias` dias: (novena, início, festa), por data."""
+    achadas = []
+    for k in range(1, dias + 1):
+        dia = hoje + timedelta(days=k)
+        for nov in novenas.values():
+            s = situacao(nov["festa"], dia)
+            if s and s[0] == 1:
+                achadas.append((nov, dia, s[1]))
+    return sorted(achadas, key=lambda t: (t[1], t[0]["nome"]))
+
+
+def montar_panorama(andamento: list, proximas: list, hoje: date, dias: int) -> str:
+    """Texto do /novenas: o que está em andamento e o que começa nos próximos `dias` dias."""
+    partes = []
+    if andamento:
+        partes.append("📿 Novenas em andamento:\n" + "\n".join(
+            f"• {n['nome']}: {dia}º dia (festa {festa.strftime('%d/%m')})" for n, dia, festa in andamento))
+    else:
+        partes.append("📿 Nenhuma novena em andamento hoje.")
+    if proximas:
+        linhas = []
+        for n, inicio, festa in proximas:
+            d = (inicio - hoje).days
+            quando = "amanhã" if d == 1 else f"{inicio.strftime('%d/%m')}, em {d} dias"
+            linhas.append(f"• {n['nome']}: começa {quando} (festa {festa.strftime('%d/%m')})")
+        partes.append(f"🗓️ Começam nos próximos {dias} dias:\n" + "\n".join(linhas))
+    else:
+        partes.append(f"🗓️ Nenhuma novena começa nos próximos {dias} dias.")
+    return "\n\n".join(partes)
+
+
 def texto_sem_novena(proxima: tuple[dict, date, date], hoje: date) -> str:
     nov, inicio, festa = proxima
     d = (inicio - hoje).days

@@ -111,6 +111,10 @@ Os dados ficam em `novenas/<id>.json`, com a imagem em `novenas/img/<id>.jpg`:
 
 `festa` aceita `MM-DD`, `pascoa+N` (dias depois da Páscoa), `mensal:D`, `2dom-out`, `cristo-rei` e `sagrada-familia`. Para incluir uma novena nova: crie o JSON (9 dias), a imagem JPEG (até 800 px e 200 KB) com o mesmo nome e rode `python -m pytest -q`.
 
+### `/novenas`
+
+Só informa, sem mandar oração: as novenas **em andamento** (com o dia e a data da festa) e as que **começam nos próximos 10 dias**. `/novenas 30` olha mais longe (até 60 dias). Cada novena em andamento ganha um botão que envia a oração do dia.
+
 ### `/jaculatoria` e `/jaculatorias`
 
 - `/jaculatoria` sorteia uma jaculatória, com uma imagem do tema dela. As últimas 20 não se repetem.
@@ -119,7 +123,7 @@ Os dados ficam em `novenas/<id>.json`, com a imagem em `novenas/img/<id>.jpg`:
 
 Os textos ficam em `jaculatorias/jaculatorias.json` e as imagens em `jaculatorias/img/`. As últimas sorteadas ficam em `recentes.json` (ignorado pelo git).
 
-Cadastre no @BotFather → `/setcommands` para aparecerem no menu: `novena`, `jaculatoria` e `jaculatorias`.
+Cadastre no @BotFather → `/setcommands` para aparecerem no menu: `novena`, `novenas`, `jaculatoria` e `jaculatorias`.
 
 ## Envio manual pelo GitHub
 

@@ -268,7 +268,7 @@ def fluxo_automatico(tg: Telegram | None, agora: datetime, dry: bool) -> int:
 
 # ---------------------------------------------------------------- comando /santo
 
-COMANDOS = {"/santo", "/hoje", "/allsaints", "/angelus", "/novena", "/jaculatoria", "/jaculatorias"}
+COMANDOS = {"/santo", "/hoje", "/allsaints", "/angelus", "/novena", "/novenas", "/jaculatoria", "/jaculatorias"}
 COMANDOS_ADMIN = {"/allsaints", "/angelus"}
 ESTADO_PATH = BASE_DIR / "estado.json"
 RECENTES_PATH = BASE_DIR / "recentes.json"
@@ -439,6 +439,32 @@ def responder_novena(tg: Telegram, agora: datetime) -> None:
     guardar_lista(tg, tg.enviar(texto, botoes=botoes), "novena", [it["id"] for it in itens])
 
 
+DIAS_PANORAMA = 10
+DIAS_PANORAMA_MAX = 60
+
+
+def parse_dias(texto: str) -> int:
+    """'/novenas 30' -> 30 (entre 1 e 60). Vazio ou inválido -> 10."""
+    if re.fullmatch(r"[0-9]{1,4}", texto.strip()):
+        return max(1, min(DIAS_PANORAMA_MAX, int(texto)))
+    return DIAS_PANORAMA
+
+
+def responder_novenas(tg: Telegram, agora: datetime, dias: int = DIAS_PANORAMA) -> None:
+    """/novenas [dias]: o que está em andamento e o que começa nos próximos `dias` dias, com um
+    botão por novena em andamento para receber a oração do dia."""
+    hoje = agora.date()
+    novenas = devocoes.carregar_novenas()
+    andamento = devocoes.em_andamento(novenas, hoje)
+    proximas = devocoes.comecam_nos_proximos(novenas, hoje, dias)
+    texto = devocoes.montar_panorama(andamento, proximas, hoje, dias)
+    if not proximas:
+        texto += "\n\n" + devocoes.texto_sem_novena(devocoes.proxima_novena(novenas, hoje), hoje).split("\n", 1)[1]
+    botoes = [[{"text": f"{n['nome']} ({dia}º dia)"[:60], "callback_data": f"nv:{n['id']}"}]
+              for n, dia, _ in andamento]
+    tg.enviar(texto, botoes=botoes or None)
+
+
 def enviar_jaculatoria(tg: Telegram, dados: dict, jac: dict) -> None:
     legenda = devocoes.montar_legenda_jaculatoria(dados, jac)
     img = random.choice(dados["temas"][jac["tema"]]["imagens"])
@@ -564,9 +590,12 @@ def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
     agora = agora or datetime.now(TZ_BRASILIA)
     if numero:
         return tratar_resposta_numerica(tg, msg, agora)
-    if cmd == "/novena":
+    if cmd in ("/novena", "/novenas"):
         log.info("Comando %s de %s", cmd, quem)
-        responder_novena(tg, agora)
+        if cmd == "/novenas":
+            responder_novenas(tg, agora, parse_dias(parse_args(msg.get("text"))))
+        else:
+            responder_novena(tg, agora)
         return True
     if cmd in ("/jaculatoria", "/jaculatorias"):
         log.info("Comando %s de %s", cmd, quem)

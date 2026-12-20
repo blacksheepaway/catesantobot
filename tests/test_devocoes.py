@@ -489,3 +489,41 @@ def test_botao_de_outro_chat_tira_o_carregando():
     tg = TgFalso()
     assert bot.tratar_update(tg, _botao("nv:novena-de-natal", chat=-999), AGORA) is False
     assert tg.tipos() == ["callback-ok"]
+
+
+def test_parse_dias():
+    assert bot.parse_dias("") == 10 and bot.parse_dias("abc") == 10 and bot.parse_dias("²") == 10
+    assert bot.parse_dias("30") == 30 and bot.parse_dias("0") == 1 and bot.parse_dias("999") == 60
+
+
+def test_novenas_panorama_hoje():
+    tg = TgFalso()
+    assert bot.tratar_update(tg, _upd("/novenas"), AGORA) is True
+    (ev,) = tg.eventos
+    assert ev[0] == "msg" and ev[2] is None
+    assert "Novena de Natal: 5º dia (festa 25/12)" in ev[1] and "Sagrada Família: 3º dia (festa 27/12)" in ev[1]
+    assert "Começam nos próximos 10 dias:" in ev[1]
+    assert "Santa Maria, Mãe de Deus: começa 23/12, em 3 dias (festa 01/01)" in ev[1]
+    assert [b[0]["callback_data"] for b in ev[4]] == [
+        "nv:menino-jesus-de-praga", "nv:novena-de-natal", "nv:sagrada-familia"]
+
+
+def test_novenas_alcance_e_vazio():
+    novenas = devocoes.carregar_novenas()
+    hoje = date(2026, 12, 20)
+    assert [n["id"] for n, *_ in devocoes.comecam_nos_proximos(novenas, hoje, 2)] == []
+    assert [n["id"] for n, *_ in devocoes.comecam_nos_proximos(novenas, hoje, 3)] == ["santa-maria-mae-de-deus"]
+    tg = TgFalso()
+    bot.tratar_update(tg, _upd("/novenas 30"), AGORA)
+    assert "próximos 30 dias" in tg.eventos[0][1] and "Menino Jesus de Praga: começa 16/01" in tg.eventos[0][1]
+    tg2 = TgFalso()
+    bot.responder_novenas(tg2, datetime(2027, 1, 5, 9, 0, tzinfo=bot.TZ_BRASILIA), 3)
+    ev = tg2.eventos[0]
+    assert "Nenhuma novena em andamento hoje." in ev[1] and "Nenhuma novena começa nos próximos 3 dias." in ev[1]
+    assert "A próxima:" in ev[1] and ev[4] is None
+
+
+def test_novenas_atravessa_o_ano():
+    novenas = devocoes.carregar_novenas()
+    ids = [n["id"] for n, *_ in devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 10)]
+    assert "nossa-senhora-de-lourdes" not in ids and "menino-jesus-de-praga" in ids
