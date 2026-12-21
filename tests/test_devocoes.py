@@ -287,8 +287,8 @@ class TgFalso:
         self.eventos.append(("foto", Path(caminho).name, caption, parse_mode))
         return self._id()
 
-    def responder_callback(self, cid, texto=""):
-        self.eventos.append(("callback-ok", cid))
+    def responder_callback(self, cid, texto="", alerta=False):
+        self.eventos.append(("callback-ok", cid) if not texto else ("callback-aviso", texto, alerta))
 
     def remover_botoes(self, message_id):
         self.eventos.append(("sem-botoes", message_id))
@@ -304,6 +304,8 @@ def _sem_pausa_nem_estado(monkeypatch):
     monkeypatch.setattr(bot, "ler_recentes", lambda *a: list(memoria["recentes"]))
     monkeypatch.setattr(bot, "gravar_recentes", lambda ids, *a: memoria.__setitem__("recentes", list(ids)))
     bot._LISTAS.clear()
+    bot._AVISADOS.clear()
+    monkeypatch.delenv("IGNORAR_RESPOSTA", raising=False)
     return memoria
 
 
@@ -557,3 +559,67 @@ def test_remover_botoes_chama_a_api_e_ignora_erro(monkeypatch):
         raise RuntimeError("rede")
     monkeypatch.setattr(tg.client, "post", falha)
     tg.remover_botoes(42)  # não propaga
+
+
+AVISO = "Aviso de teste para ignorados"
+
+
+def test_ignorado_recebe_o_texto_fixo_uma_vez_por_hora(monkeypatch):
+    monkeypatch.setenv("IGNORAR_RESPOSTA", AVISO)
+    relogio = [1000.0]
+    monkeypatch.setattr(bot.time, "monotonic", lambda: relogio[0])
+    ign = bot.parse_ignorados("123456789")
+    tg = TgFalso()
+    for cmd in ("/santo", "/novena", "/jaculatoria"):
+        assert bot.tratar_update(tg, _upd(cmd, uid=123456789), AGORA, ignorados=ign) is False
+    assert tg.eventos == [("msg", AVISO, None, 77, None)]  # uma resposta, em reply ao comando
+    relogio[0] += 3599
+    bot.tratar_update(tg, _upd("/santo", uid=123456789), AGORA, ignorados=ign)
+    assert len(tg.eventos) == 1
+    relogio[0] += 2
+    bot.tratar_update(tg, _upd("/santo", uid=123456789), AGORA, ignorados=ign)
+    assert len(tg.eventos) == 2  # passou uma hora: avisa de novo
+    assert not any(e[0] == "foto" for e in tg.eventos)  # nunca manda conteúdo
+
+
+def test_ignorado_sem_texto_configurado_continua_calado():
+    ign = bot.parse_ignorados("123456789")
+    tg = TgFalso()
+    assert bot.tratar_update(tg, _upd("/santo", uid=123456789), AGORA, ignorados=ign) is False
+    assert tg.eventos == []
+
+
+def test_aviso_so_para_comandos_e_so_para_ignorados(monkeypatch):
+    monkeypatch.setenv("IGNORAR_RESPOSTA", AVISO)
+    ign = bot.parse_ignorados("123456789,@fulano")
+    tg = TgFalso()
+    resp = {"message_id": 5, "from": {"is_bot": True}, "text": "Novenas em andamento:"}
+    assert bot.tratar_update(tg, _upd("2", uid=123456789, reply_to_message=resp), AGORA, ignorados=ign) is False
+    assert bot.tratar_update(tg, _upd("oi", uid=123456789), AGORA, ignorados=ign) is False
+    assert tg.eventos == []  # número solto ou conversa: nada
+    assert bot.tratar_update(tg, _upd("/jaculatoria", uid=8), AGORA, ignorados=ign) is True  # outra pessoa: normal
+    assert all(e[1] != AVISO for e in tg.eventos)
+    tg2 = TgFalso()  # ignorado por @username
+    bot.tratar_update(tg2, _upd("/santo", uid=999, **{"from": {"id": 999, "username": "Fulano"}}), AGORA, ignorados=ign)
+    assert tg2.eventos and tg2.eventos[0][1] == AVISO
+
+
+def test_ignorado_no_botao_ve_janelinha_e_nada_mais(monkeypatch):
+    monkeypatch.setenv("IGNORAR_RESPOSTA", AVISO)
+    tg = TgFalso()
+    ign = bot.parse_ignorados("123456789")
+    assert bot.tratar_update(tg, _botao("nv:novena-de-natal", uid=123456789), AGORA, ignorados=ign) is False
+    assert tg.eventos == [("callback-aviso", AVISO, True)]  # sem foto, sem remover botões
+    tg2 = TgFalso()  # chat errado: nada de aviso
+    bot.tratar_update(tg2, _botao("nv:novena-de-natal", uid=123456789, chat=-999), AGORA, ignorados=ign)
+    assert tg2.eventos == [("callback-ok", "cb")]
+
+
+def test_falha_ao_avisar_nao_derruba(monkeypatch):
+    monkeypatch.setenv("IGNORAR_RESPOSTA", AVISO)
+    tg = TgFalso()
+
+    def quebra(*a, **k):
+        raise RuntimeError("rede")
+    monkeypatch.setattr(tg, "enviar", quebra)
+    assert bot.avisar_ignorado(tg, _upd("/santo", uid=5)["message"]) is False

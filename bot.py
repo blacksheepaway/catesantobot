@@ -153,11 +153,14 @@ class Telegram:
         except Exception as exc:
             log.warning("Não consegui remover os botões: %s", exc)
 
-    def responder_callback(self, callback_id: str, texto: str = "") -> None:
-        """Tira o 'carregando' do botão tocado (e mostra um aviso curto, se houver)."""
+    def responder_callback(self, callback_id: str, texto: str = "", alerta: bool = False) -> None:
+        """Tira o 'carregando' do botão tocado (e mostra um aviso curto, se houver; `alerta` abre uma
+        janelinha que só quem tocou vê)."""
         try:
-            self.client.post(f"{self.base}/answerCallbackQuery",
-                             data={"callback_query_id": callback_id, "text": texto[:190]})
+            dados = {"callback_query_id": callback_id, "text": texto[:190]}
+            if alerta and texto:
+                dados["show_alert"] = "true"
+            self.client.post(f"{self.base}/answerCallbackQuery", data=dados)
         except Exception as exc:
             log.warning("answerCallbackQuery falhou: %s", exc)
 
@@ -359,6 +362,34 @@ def remetente_ignorado(msg: dict, ignorados: tuple[set[int], set[str]]) -> bool:
     return de.get("id") in ids or (de.get("username") or "").lower() in nomes
 
 
+AVISO_INTERVALO = 3600.0  # segundos: um aviso por pessoa por hora, para ninguém lotar o grupo
+_AVISADOS: dict[int, float] = {}
+
+
+def resposta_para_ignorados() -> str:
+    """Texto fixo que o ignorado recebe (IGNORAR_RESPOSTA no .env). Vazio = o bot fica calado."""
+    return (os.getenv("IGNORAR_RESPOSTA") or "").strip()
+
+
+def avisar_ignorado(tg: Telegram, msg: dict) -> bool:
+    """Responde o texto fixo à pessoa ignorada, no máximo uma vez por hora. True se respondeu."""
+    texto = resposta_para_ignorados()
+    uid = (msg.get("from") or {}).get("id")
+    if not texto or uid is None:
+        return False
+    agora = time.monotonic()
+    ultimo = _AVISADOS.get(uid)
+    if ultimo is not None and agora - ultimo < AVISO_INTERVALO:
+        return False
+    _AVISADOS[uid] = agora
+    try:
+        tg.enviar(texto, responder_a=msg.get("message_id"))
+    except Exception as exc:
+        log.warning("Não consegui avisar o usuário ignorado: %s", exc)
+        return False
+    return True
+
+
 def remetente_admin(tg: Telegram, msg: dict) -> bool:
     """Admin do grupo? Admin anônimo chega com sender_chat igual ao próprio grupo."""
     sc = msg.get("sender_chat") or {}
@@ -555,10 +586,11 @@ def tratar_callback(tg: Telegram, update: dict, agora: datetime | None = None,
     """Toque em botão de uma lista ou de /jaculatorias. Só vale no grupo configurado."""
     cq = update.get("callback_query") or {}
     msg = cq.get("message") or {}
-    tg.responder_callback(cq.get("id", ""))  # sempre tira o "carregando" do botão
-    if str((msg.get("chat") or {}).get("id")) != str(tg.chat_id):
-        return False
-    if remetente_ignorado({"from": cq.get("from") or {}}, ignorados):
+    chat_certo = str((msg.get("chat") or {}).get("id")) == str(tg.chat_id)
+    ignorado = chat_certo and remetente_ignorado({"from": cq.get("from") or {}}, ignorados)
+    # sempre tira o "carregando" do botão; para o ignorado, a janelinha traz o texto fixo (só ele vê)
+    tg.responder_callback(cq.get("id", ""), resposta_para_ignorados() if ignorado else "", alerta=ignorado)
+    if not chat_certo or ignorado:
         return False
     agora = agora or datetime.now(TZ_BRASILIA)
     tipo, _, item_id = (cq.get("data") or "").partition(":")
@@ -600,6 +632,8 @@ def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
     quem = f"{de.get('first_name', '?')} (@{de.get('username', '-')}, id {de.get('id', '?')})"
     if remetente_ignorado(msg, ignorados):
         log.info("Comando de %s ignorado (lista IGNORAR_USUARIOS).", quem)
+        if cmd:  # só comandos; respostas numéricas soltas não merecem aviso
+            avisar_ignorado(tg, msg)
         return False
     agora = agora or datetime.now(TZ_BRASILIA)
     if numero:

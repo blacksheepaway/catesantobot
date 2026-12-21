@@ -50,7 +50,7 @@ Bot do Telegram que envia, todo dia às 07:00 (horário de Brasília), o(s) sant
 
 - O rodízio é guardado em `estado.json` (ignorado pelo git) e recomeça a cada dia.
 - Precisa de uma máquina ligada o tempo todo (o GitHub Actions não serve para isso).
-- Para o bot **ignorar** certas pessoas, coloque no `.env`: `IGNORAR_USUARIOS=123456789,@fulano` (IDs numéricos são o jeito estável; @usernames podem mudar). Quem está na lista não recebe resposta e não gasta a vez no rodízio. O ID aparece no log (`catesanto logs`) quando a pessoa manda um comando.
+- Para o bot **ignorar** certas pessoas, coloque no `.env`: `IGNORAR_USUARIOS=123456789,@fulano` (IDs numéricos são o jeito estável; @usernames podem mudar). Quem está na lista não recebe conteúdo e não gasta a vez no rodízio. Se quiser que essa pessoa receba um aviso fixo, coloque `IGNORAR_RESPOSTA="texto do aviso"` no `.env`: o bot responde isso ao comando dela (no máximo uma vez por hora por pessoa) e, nos botões, mostra o texto numa janelinha que só ela vê. Sem essa linha, o bot fica calado. O ID aparece no log (`catesanto logs`) quando a pessoa manda um comando.
 - Se o bot não responde no grupo, confira no @BotFather se o bot pode entrar em grupos. Comandos funcionam mesmo com o modo de privacidade ligado.
 
 ### Envio diário às 07:00
