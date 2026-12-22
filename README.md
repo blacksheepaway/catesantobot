@@ -125,6 +125,12 @@ Os textos ficam em `jaculatorias/jaculatorias.json` e as imagens em `jaculatoria
 
 Cadastre no @BotFather → `/setcommands` para aparecerem no menu: `novena`, `novenas`, `jaculatoria` e `jaculatorias`.
 
+## Mensagens fixas (`/capela`, `/bemvindo`, `/arquivo`...)
+
+Cada arquivo `mensagens/<nome>.txt` vira o comando `/<nome>`, que responde com o texto do arquivo. O nome usa só letras minúsculas sem acento, números e `_`. Comandos que o bot já tem (como `/santo`) não podem ser substituídos. Editar ou criar um arquivo vale na hora, sem reiniciar.
+
+A pasta `mensagens/` fica **fora do git**: o repositório é público e esses textos costumam ter links de convite.
+
 ## Envio manual pelo GitHub
 
 1. Envie o projeto para um repositório GitHub. Não envie o arquivo `.env`.

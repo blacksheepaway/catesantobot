@@ -286,6 +286,21 @@ COMANDOS = {"/santo", "/hoje", "/allsaints", "/angelus", "/novena", "/novenas", 
 COMANDOS_ADMIN = {"/allsaints", "/angelus"}
 ESTADO_PATH = BASE_DIR / "estado.json"
 RECENTES_PATH = BASE_DIR / "recentes.json"
+# Comandos de texto fixo: mensagens/<nome>.txt vira /<nome>. Fora do git, porque o repositório é público
+# e os textos podem ter links de convite.
+MENSAGENS_DIR = BASE_DIR / "mensagens"
+_NOME_MENSAGEM = re.compile(r"[a-z0-9_]{1,32}")
+
+
+def texto_fixo(cmd: str, pasta: Path | None = None) -> str | None:
+    """Conteúdo de mensagens/<nome>.txt para '/<nome>', lido na hora (editar não pede reinício)."""
+    nome = cmd[1:]
+    if not _NOME_MENSAGEM.fullmatch(nome):
+        return None
+    try:
+        return ((pasta or MENSAGENS_DIR) / f"{nome}.txt").read_text(encoding="utf-8-sig").strip() or None
+    except (OSError, ValueError):
+        return None
 
 
 def parse_comando(texto: str | None) -> str | None:
@@ -293,7 +308,7 @@ def parse_comando(texto: str | None) -> str | None:
     if not texto or not texto.startswith("/"):
         return None
     cmd = texto.split()[0].split("@")[0].lower()
-    return cmd if cmd in COMANDOS else None
+    return cmd if cmd in COMANDOS or texto_fixo(cmd) else None
 
 
 def parse_args(texto: str | None) -> str:
@@ -638,6 +653,10 @@ def tratar_update(tg: Telegram, update: dict, agora: datetime | None = None,
     agora = agora or datetime.now(TZ_BRASILIA)
     if numero:
         return tratar_resposta_numerica(tg, msg, agora)
+    if cmd not in COMANDOS:  # mensagem de texto fixo (mensagens/<nome>.txt)
+        log.info("Comando %s de %s", cmd, quem)
+        tg.mensagem(texto_fixo(cmd))
+        return True
     if cmd in ("/novena", "/novenas"):
         log.info("Comando %s de %s", cmd, quem)
         if cmd == "/novenas":

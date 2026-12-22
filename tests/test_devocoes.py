@@ -623,3 +623,30 @@ def test_falha_ao_avisar_nao_derruba(monkeypatch):
         raise RuntimeError("rede")
     monkeypatch.setattr(tg, "enviar", quebra)
     assert bot.avisar_ignorado(tg, _upd("/santo", uid=5)["message"]) is False
+
+
+def test_mensagem_fixa_vem_do_arquivo(tmp_path, monkeypatch):
+    monkeypatch.setattr(bot, "MENSAGENS_DIR", tmp_path)
+    tg = TgFalso()
+    assert bot.tratar_update(tg, _upd("/capela"), AGORA) is False  # sem arquivo: comando não existe
+    (tmp_path / "capela.txt").write_text("linha 1\n\nhttps://exemplo.test/x\n", encoding="utf-8")
+    assert bot.tratar_update(tg, _upd("/CAPELA@CatesantoBot"), AGORA) is True
+    assert tg.eventos == [("msg-simples", "linha 1\n\nhttps://exemplo.test/x")]
+    assert bot.tratar_update(tg, _upd("/capela", chat={"id": -999}), AGORA) is False  # outro chat
+    ign = bot.parse_ignorados("123456789")
+    assert bot.tratar_update(tg, _upd("/capela", uid=123456789), AGORA, ignorados=ign) is False
+    assert len(tg.eventos) == 1
+
+
+def test_mensagem_fixa_nomes_invalidos_vazios_e_builtins(tmp_path, monkeypatch):
+    monkeypatch.setattr(bot, "MENSAGENS_DIR", tmp_path / "m")
+    (tmp_path / "m").mkdir()
+    (tmp_path / "fora.txt").write_text("segredo", encoding="utf-8")
+    (tmp_path / "m" / "vazio.txt").write_text("  \n", encoding="utf-8")
+    (tmp_path / "m" / "novena.txt").write_text("nao substitui", encoding="utf-8")
+    assert bot.parse_comando("/../fora") is None
+    assert bot.parse_comando("/vazio") is None
+    assert bot.parse_comando("/") is None
+    tg = TgFalso()
+    bot.tratar_update(tg, _upd("/novena"), AGORA)
+    assert all("nao substitui" not in str(e) for e in tg.eventos)
