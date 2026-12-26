@@ -1,0 +1,29 @@
+{
+  "santos": [
+    {
+      "nome": "São Carlos de Mount Argus",
+      "imagem": "img/05-carlos-mount-argus.jpg",
+      "texto": "5 de janeiro é a festa de São Carlos de Mount Argus (Johannes Andreas Houben): camponês de Limburgo, soldado holandês e sacerdote passionista.\nMissionário na Inglaterra e na Irlanda, místico e taumaturgo, morreu em Dublin, neste dia, em 1893, aos 71 anos."
+    },
+    {
+      "nome": "São Gaudêncio (Radim)",
+      "imagem": "img/05-gaudencio.jpg",
+      "texto": "5 de janeiro é a festa de São Gaudêncio (Radim): nobre boêmio, monge beneditino, sacerdote e missionário entre os prussianos pagãos.\nFoi o primeiro arcebispo de Gniezno e primaz da Polônia. Morreu por volta de 1020."
+    },
+    {
+      "nome": "São Conwoïon de Redon",
+      "imagem": "img/05-conuoiono.jpg",
+      "texto": "5 de janeiro é a festa de São Conwoïon (Konvoion): nobre bretão, monge beneditino e conselheiro do duque Nominoë da Bretanha.\nFundador e abade de São Salvador de Redon e confessor da fé, morreu neste dia, em 868."
+    },
+    {
+      "nome": "Santa Sinclética de Alexandria",
+      "imagem": "img/05-sincletica.jpg",
+      "texto": "5 de janeiro é a festa de Santa Sinclética de Alexandria, virgem: aristocrata egípcia do século IV, filantropa, eremita e Mãe do Deserto."
+    },
+    {
+      "nome": "Véspera da Epifania (Noite de Reis)",
+      "imagem": "img/05-vespera-epifania.jpg",
+      "texto": "A noite de 5 de janeiro é a Véspera da Epifania, a Noite de Reis.\nEncerram-se os doze dias do Natal e começa o tempo da Epifania."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "santos": [
+    {
+      "nome": "Santa Genoveva",
+      "imagem": "img/03-genoveva.jpg",
+      "texto": "3 de janeiro é a festa de Santa Genoveva: nobre romano-franca, virgem consagrada, asceta, benfeitora da Igreja e dos pobres, mística e taumaturga.\nMorreu em Paris por volta de 502.",
+      "padroeiro": "Paris"
+    },
+    {
+      "nome": "São Daniel de Pádua",
+      "imagem": "img/03-daniel-padua.jpg",
+      "texto": "3 de janeiro é a festa de São Daniel de Pádua: convertido do judaísmo, diácono, missionário itinerante, taumaturgo e mártir.\nFoi torturado até a morte em Pádua durante a perseguição.",
+      "padroeiro": "invocado pelas mulheres cujos maridos estão na guerra"
+    }
+  ]
+}

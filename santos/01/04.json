@@ -1,0 +1,19 @@
+{
+  "santos": [
+    {
+      "nome": "Santa Elizabeth Ann Seton",
+      "imagem": "img/04-elizabeth-seton.jpg",
+      "texto": "4 de janeiro é a festa de Santa Elizabeth Ann Seton: americana, mãe de cinco filhos, viúva e convertida do anglicanismo.\nEducadora e filantropa, fundou as Irmãs da Caridade de São José. Morreu em 1821, aos 46 anos."
+    },
+    {
+      "nome": "São Rigoberto",
+      "imagem": "img/04-rigoberto.jpg",
+      "texto": "4 de janeiro é a festa de São Rigoberto: nobre franco, monge beneditino, abade de Orbais e bispo reformador de Reims.\nPadrinho de Carlos Martel, foi exilado na Vascônia e viveu como eremita. Morreu por volta de 743."
+    },
+    {
+      "nome": "Beato Thomas Plumtree",
+      "imagem": "img/04-thomas-plumtree.jpg",
+      "texto": "4 de janeiro é a festa do Beato Thomas Plumtree: sacerdote inglês, capelão do Beato Thomas Percy durante o Levante do Norte e mártir da perseguição elisabetana.\nRecusou-se a apostatar e foi executado em Durham, em 1570."
+    }
+  ]
+}

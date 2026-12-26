@@ -1,0 +1,24 @@
+{
+  "santos": [
+    {
+      "nome": "São Basílio Magno",
+      "imagem": "img/02-basilio.jpg",
+      "texto": "2 de janeiro é a festa de São Basílio Magno, “Doutor do Monaquismo”: nobre capadócio, monge de Annesi, teólogo, místico, liturgista e bispo reformador de Cesareia.\nAutor do Asketikon (as regras monásticas) e adversário do arianismo, morreu em 379."
+    },
+    {
+      "nome": "São Gregório Nazianzeno",
+      "imagem": "img/02-gregorio-nazianzeno.jpg",
+      "texto": "2 de janeiro é a festa de São Gregório Nazianzeno, o “Demóstenes cristão”: nobre capadócio, orador, asceta, teólogo, místico e poeta.\nAdversário do arianismo, foi o primeiro bispo de Sásima e arcebispo de Constantinopla. Morreu por volta de 390."
+    },
+    {
+      "nome": "São Adalardo de Corbie",
+      "imagem": "img/02-adalardo.jpg",
+      "texto": "2 de janeiro é a festa de São Adalardo: nobre carolíngio, conde palatino, monge beneditino e nono abade de Corbie.\nFoi regente da Itália, conselheiro de Carlos Magno e de Luís, o Piedoso, e fundador da abadia de Corvey. Morreu em 826."
+    },
+    {
+      "nome": "Tomada de Granada (1492)",
+      "imagem": "img/02-granada.jpg",
+      "texto": "Em 2 de janeiro de 1492, o sultão Maomé XII entregou Granada aos Reis Católicos, Fernando II de Aragão e Isabel I de Castela.\nEra o fim da Reconquista."
+    }
+  ]
+}

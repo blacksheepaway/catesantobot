@@ -1,0 +1,34 @@
+{
+  "santos": [
+    {
+      "nome": "Santa Maria, Mãe de Deus",
+      "imagem": "img/01-maria-mae-de-deus.jpg",
+      "texto": "1º de janeiro é a Solenidade de Santa Maria, Mãe de Deus, que celebra a maternidade divina da Santíssima Virgem."
+    },
+    {
+      "nome": "Circuncisão do Senhor",
+      "imagem": "img/01-circuncisao.jpg",
+      "texto": "1º de janeiro é também a festa da Circuncisão de Cristo.\nNeste dia o Menino recebeu o nome de Jesus e derramou pela primeira vez o seu sagrado sangue."
+    },
+    {
+      "nome": "São Guilherme de Volpiano",
+      "imagem": "img/01-guilherme-volpiano.jpg",
+      "texto": "1º de janeiro é a festa de São Guilherme de Volpiano: nobre franco-suábio, sacerdote e monge cluniacense, abade reformador de Dijon e de muitos outros mosteiros, arquiteto românico e liturgista.\nMorreu em 1031."
+    },
+    {
+      "nome": "São Fulgêncio de Ruspe",
+      "imagem": "img/01-fulgencio.jpg",
+      "texto": "1º de janeiro é a festa de São Fulgêncio: nobre romano-púnico, monge agostiniano, fundador de mosteiros, bispo reformador de Ruspe (na atual Tunísia), teólogo e hinógrafo.\nCombateu o arianismo e o pelagianismo. Morreu por volta de 533."
+    },
+    {
+      "nome": "São Gregório, o Velho",
+      "imagem": "img/01-gregorio-o-velho.jpg",
+      "texto": "1º de janeiro é a festa de São Gregório, o Velho: nobre capadócio, convertido da seita dos hipsistários e primeiro bispo de Nazianzo.\nCom sua esposa, Santa Nona, teve três filhos santos: Gregório, Cesário e Gorgônia.\nMorreu em 374, com cerca de 98 anos."
+    },
+    {
+      "nome": "Beato Marian Konopiński",
+      "imagem": "img/01-marian-konopinski.jpg",
+      "texto": "1º de janeiro é a festa do Beato Marian Konopiński: sacerdote polonês de 35 anos, capelão militar voluntário durante a invasão alemã e mártir da perseguição nazista.\nFoi morto em experimentos pseudomédicos em Dachau, neste dia, em 1943."
+    }
+  ]
+}
