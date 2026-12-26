@@ -40,7 +40,7 @@ def dimensoes_jpeg(caminho: Path) -> tuple[int, int]:
 
 def test_novenas_reais_validas():
     novenas = devocoes.carregar_novenas()
-    assert len(novenas) == 32
+    assert len(novenas) == 40
     for nid, nov in novenas.items():
         assert set(nov) >= {"nome", "festa", "dias", "fonte", "traducao", "abertura", "encerramento"}, nid
         assert len(nov["dias"]) == 9, nid
@@ -534,7 +534,10 @@ def test_novenas_atravessa_o_ano():
     novenas = devocoes.carregar_novenas()
     assert devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 10) == []  # nada de 29/12 a 07/01
     achadas = devocoes.comecam_nos_proximos(novenas, date(2026, 12, 28), 25)
-    assert [(n["id"], i) for n, i, _ in achadas] == [("menino-jesus-de-praga", date(2027, 1, 16))]
+    assert [(n["id"], i) for n, i, _ in achadas] == [
+        ("sao-sebastiao", date(2027, 1, 11)), ("santa-ines", date(2027, 1, 12)),
+        ("sao-francisco-de-sales", date(2027, 1, 15)), ("menino-jesus-de-praga", date(2027, 1, 16)),
+        ("dom-bosco", date(2027, 1, 22))]
 
 
 def test_botao_de_tema_tambem_remove_os_botoes():
