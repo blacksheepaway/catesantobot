@@ -669,3 +669,13 @@ def test_novena_e_novenas_respondem_em_todos_os_dias_de_varios_anos():
             tg = TgFalso()
             assert bot.tratar_update(tg, _upd(cmd), agora) is True and tg.eventos, (cmd, dia)
         dia += timedelta(days=1)
+
+
+def test_numero_do_dia_nao_se_repete_no_titulo():
+    assert devocoes.titulo_do_dia(1, "1º dia — Cristão onde trabalhava") == "1º dia — Cristão onde trabalhava"
+    assert devocoes.titulo_do_dia(2, "Segundo dia: A fé") == "2º dia — A fé"
+    assert devocoes.titulo_do_dia(3, "Dia 3 - A esperança") == "3º dia — A esperança"
+    for nov in devocoes.carregar_novenas().values():
+        for n, d in enumerate(nov["dias"], 1):
+            t = devocoes.titulo_do_dia(n, d["titulo"])
+            assert len(re.findall(r"\d+º dia", t)) == 1, (nov["id"], t)

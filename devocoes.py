@@ -136,12 +136,14 @@ _ORDINAL = ("primeiro|segundo|terceiro|quarto|quinto|sexto|s[eé]timo|oitavo|non
             r"\d+[ºª°]?|dia\s*\d+")
 _TITULO_SO_NUMERO = re.compile(rf"^(?:{_ORDINAL})(?:\s+dia)?(?:\s+da\s+novena)?\s*[.:–—-]?\s*$", re.IGNORECASE)
 _NUMERO_NA_FRENTE = re.compile(r"^\d+\s*[.)]\s+")
+# "1º dia — Título" na fonte: o número do dia já é escrito por nós
+_DIA_NA_FRENTE = re.compile(rf"^(?:{_ORDINAL})(?:\s+dia)?\s*[:–—-]\s*", re.IGNORECASE)
 
 
 def titulo_do_dia(n: int, titulo: str) -> str:
     """'5º dia — Título'. Se o título da fonte é só 'Quinto dia' ou 'Dia 5', fica '5º dia';
     um '3. ' na frente do título é descartado."""
-    titulo = _NUMERO_NA_FRENTE.sub("", (titulo or "").strip())
+    titulo = _DIA_NA_FRENTE.sub("", _NUMERO_NA_FRENTE.sub("", (titulo or "").strip()))
     if not titulo or _TITULO_SO_NUMERO.match(titulo):
         return f"{n}º dia"
     return f"{n}º dia — {titulo}"
