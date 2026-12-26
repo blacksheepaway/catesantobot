@@ -40,7 +40,7 @@ def dimensoes_jpeg(caminho: Path) -> tuple[int, int]:
 
 def test_novenas_reais_validas():
     novenas = devocoes.carregar_novenas()
-    assert len(novenas) == 41
+    assert len(novenas) == 57
     for nid, nov in novenas.items():
         assert set(nov) >= {"nome", "festa", "dias", "fonte", "traducao", "abertura", "encerramento"}, nid
         assert len(nov["dias"]) == 9, nid
