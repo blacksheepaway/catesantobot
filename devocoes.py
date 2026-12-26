@@ -58,7 +58,8 @@ def festas_do_ano(regra: str, ano: int) -> list[date]:
 
 def _festas_proximas(regra: str, hoje: date) -> list[date]:
     festas = []
-    for ano in (hoje.year, hoje.year + 1):
+    # três anos: no fim de dezembro, a novena do 01/01 do ano que vem já começou e a próxima é a de daqui a dois
+    for ano in (hoje.year, hoje.year + 1, hoje.year + 2):
         festas += festas_do_ano(regra, ano)
     return sorted(festas)
 

@@ -650,3 +650,19 @@ def test_mensagem_fixa_nomes_invalidos_vazios_e_builtins(tmp_path, monkeypatch):
     tg = TgFalso()
     bot.tratar_update(tg, _upd("/novena"), AGORA)
     assert all("nao substitui" not in str(e) for e in tg.eventos)
+
+
+def test_novena_e_novenas_respondem_em_todos_os_dias_de_varios_anos():
+    """Regressão: em 25/12 o /novenas quebrava ao procurar a próxima novena."""
+    from datetime import timedelta
+    novenas = devocoes.carregar_novenas()
+    dia = date(2026, 1, 1)
+    while dia < date(2030, 1, 1):
+        for nov in novenas.values():
+            inicio, festa = devocoes.proximo_inicio(nov["festa"], dia)
+            assert inicio > dia, (nov["id"], dia)
+        agora = datetime(dia.year, dia.month, dia.day, 9, 0, tzinfo=bot.TZ_BRASILIA)
+        for cmd in ("/novenas", "/novenas 1", "/novena"):
+            tg = TgFalso()
+            assert bot.tratar_update(tg, _upd(cmd), agora) is True and tg.eventos, (cmd, dia)
+        dia += timedelta(days=1)
